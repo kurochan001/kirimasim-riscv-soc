@@ -60,14 +60,15 @@ CI checks links in both languages, the license, the AI policy, milestones and th
 flowchart TD
     I["M0–M1 · Ibex RV32"] --> F["M2–M5 · FreeRTOS"]
     F --> V["M6 · UVM / SVA"]
-    I --> C["M7a · CVA6 RV64 + Sv39"]
+    I --> R["M7a-1 to 2 · Minimal RV64 and first timing"]
+    R --> C["M7a-3 to 7 · Shared RV64 platform and repeat timing"]
     C --> X["M7b · xv6"]
     C --> S["M8 · OpenSBI"]
     S --> K["M9 · Linux kernel"]
     K --> B["M10 · BusyBox shell"]
 ```
 
-The numbers give the intended development order. Once the RV64 platform passes M7a, xv6 and Linux can proceed independently. The Linux image will carry its own initial filesystem.
+After M1, bring up the [minimal CVA6 system](docs/PLAN.md#cva6) and measure simulation speed alongside FreeRTOS development. Once all M7a steps pass, xv6 and Linux can proceed independently. The Linux image will carry its own initial filesystem.
 
 Start with the [M0 bring-up checklist](docs/PLAN.md#ibex). See [how runs are checked](docs/PLAN.md#verification) and [what the existing measurements cover](docs/PLAN.md#performance).
 

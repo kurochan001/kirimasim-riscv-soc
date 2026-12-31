@@ -22,8 +22,8 @@ Ibex lets us test reset, RAM, timers and task switching in a small RV32 system. 
 
 | Observation | What to check next |
 | --- | --- |
-| `HELLO` | At M0, verify the first fetch address, RAM self-test and zero written to the exit register. |
-| OpenSBI banner | At M8, look for the S-mode test reading the DTB, querying SBI and handling a timer interrupt. |
+| `HELLO` | At M0, verify the first fetch address, RAM self-test, zero exit code and responses on both ports, including the final store. |
+| OpenSBI banner | At M8, check the S-mode DTB read and SBI query, advancing time, the pending bit clearing on rearm and delivery of the second interrupt. |
 | Linux banner | At M9, look for `LINUX_PID1_OK` from `/init` after it checks its PID, OS name and architecture. |
 | Shell prompt | At M10, send `uname -m` and check for `riscv64` on its own line. Then test a fresh command and the return to the prompt. |
 
@@ -32,6 +32,10 @@ For example, send `printf 'SOC_OK_%s\n' 4711`. The command echo contains the for
 ### How does the FreeRTOS test distinguish preemption from a voluntary switch?
 
 In [M3](PLAN.md#freertos), high-priority task A waits for two ticks. Task B counts continuously without yielding. After a timer interrupt, A must resume with its saved state intact and observe that B made progress. Repeat the sequence. With the interrupt line blocked in a separate test, A should remain asleep until the cycle limit. If it still wakes, investigate another wakeup source or the checker.
+
+### When can a timeout pass a negative test?
+
+The [negative tests](PLAN.md#negative-tests) check what happened up to the cycle limit. In M3, A must block, the timer deadline must pass with the interrupt line blocked, and B’s counter must still advance near the end. If boot stalls immediately, `observed` can be `TIMEOUT` while `verdict` is `FAIL`.
 
 ### Must xv6 reach its shell before Linux work starts?
 

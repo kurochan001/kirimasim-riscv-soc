@@ -60,14 +60,15 @@ python3 tools/local_ci.py
 flowchart TD
     I["M0–M1 · Ibex RV32"] --> F["M2–M5 · FreeRTOS"]
     F --> V["M6 · UVM / SVA"]
-    I --> C["M7a · CVA6 RV64 + Sv39"]
+    I --> R["M7a-1〜2 · RV64 最小構成と初回測定"]
+    R --> C["M7a-3〜7 · RV64 共通基盤と再測定"]
     C --> X["M7b · xv6"]
     C --> S["M8 · OpenSBI"]
     S --> K["M9 · Linux kernel"]
     K --> B["M10 · BusyBox shell"]
 ```
 
-番号は着手順の目安です。RV64 基盤の M7a が通れば、xv6 と Linux は独立して進められます。Linux の初期ファイルシステムはカーネルに組み込みます。
+M1 完了後は、FreeRTOS の開発と並行して [CVA6 の最小構成](docs/PLAN.ja.md#cva6)を立ち上げ、実効速度を測ります。M7a の全工程が通れば、xv6 と Linux は独立して進められます。Linux の初期ファイルシステムはカーネルに組み込みます。
 
 最初の作業は [M0 の立ち上げ手順](docs/PLAN.ja.md#ibex)です。[合否判定と回帰試験](docs/PLAN.ja.md#検証)、[既存の性能測定の適用範囲](docs/PLAN.ja.md#性能)も参照してください。
 
