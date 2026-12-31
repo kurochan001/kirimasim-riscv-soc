@@ -1,6 +1,32 @@
 # kirimasim-riscv-soc
 
+本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針](AI_POLICY.ja.md)
+
 [開発計画](docs/PLAN.ja.md) · [English](README.md) · [Development plan](docs/PLAN.md)
+
+[![計画段階](https://img.shields.io/badge/status-planning-875400)](docs/PLAN.ja.md)
+[![AI 開発方針 第 1.1 版](https://img.shields.io/badge/AI%20policy-1.1-40556B)](AI_POLICY.ja.md)
+[![対象シミュレータ kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
+[![Ibex RV32 の目標は FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.ja.md#freertos)
+[![CVA6 RV64 の目標は xv6 と Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.ja.md#linux)
+
+### 商用シミュレータおよびその他の商用EDAツールの取り扱い
+
+商用製品のライセンス契約では、リバースエンジニアリング、競合製品の開発を目的とした利用、比較・評価結果の公開などが制限されている場合があります。
+
+本プロジェクトでは、ライセンス契約への抵触を防ぎ、開発の独立性と検証の再現性を確保するため、個々の製品のライセンス条件にかかわらず、以下の行為を禁止します。
+
+- 本プロジェクトの開発・調査・比較・検証を目的として、商用シミュレータやその他の商用EDAツールを実行すること
+- これらの製品との動作・性能・実行結果の比較
+- リバースエンジニアリングや内部動作の調査
+- 上記の行為を第三者に依頼すること
+- これらの製品の出力や診断情報を利用・投稿すること
+
+第三者が取得した結果や、匿名化した抜粋・要約も禁止の対象です。ファイルの添付や外部リンクによる共有も禁止します。
+
+実装や検証の根拠には、公開された規格・仕様、自作の最小再現例、解析解、独立した参照モデル、プロジェクトが認めたオープンソースツールを使用してください。
+
+## プロジェクトの概要
 
 最終目標は、[kirimasim](https://github.com/kurochan001/kirimasim) で **CVA6 の RTL を動かし、64bit Linux を起動して UART 経由でコマンドを実行すること**です。まず小規模な Ibex で、タイマ割り込みによって FreeRTOS の実行タスクが切り替わることを確認します。
 
