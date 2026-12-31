@@ -1,11 +1,14 @@
 # kirimasim-riscv-soc
 
-We use AI to assist development. People decide specifications and acceptance. [AI policy](AI_POLICY.md)
+We use AI to assist development. People decide specifications and acceptance. [AI policy 1.1](AI_POLICY.md)
 
-[Development plan](docs/PLAN.md) · [日本語](README.ja.md) · [開発計画](docs/PLAN.ja.md)
+[Documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Development plan](docs/PLAN.md) · [CI guide](docs/CI.md) · [FAQ](docs/FAQ.md) · [Glossary](docs/GLOSSARY.md) · [日本語](README.ja.md)
+
+[![CI](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ci.yml?query=branch%3Amain)
+[![AI policy](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml?query=branch%3Amain)
+[![Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 [![Status · planning](https://img.shields.io/badge/status-planning-875400)](docs/PLAN.md)
-[![AI policy 1.1](https://img.shields.io/badge/AI%20policy-1.1-40556B)](AI_POLICY.md)
 [![Target simulator · kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
 [![Ibex RV32 target · FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.md#freertos)
 [![CVA6 RV64 targets · xv6 and Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.md#linux)
@@ -32,6 +35,16 @@ The goal is to boot **64-bit Linux on CVA6 RTL in [kirimasim](https://github.com
 
 **Status — planning.** No SoC, firmware builds or boot results are available in this repository yet. All milestones below are open.
 
+## Run the repository checks
+
+With Git and Python 3.12, run this from the repository root.
+
+```sh
+python3 tools/local_ci.py
+```
+
+CI checks links in both languages, the license, the AI policy, milestones and the [Ibex worked examples](docs/ARCHITECTURE.md#ibex). RTL simulation and OS boot tests are planned. See the [CI guide](docs/CI.md) for the checks and how to diagnose failures.
+
 ## What will count as a successful run?
 
 | Stage | Observable result |
@@ -57,3 +70,7 @@ flowchart TD
 The numbers give the intended development order. Once the RV64 platform passes M7a, xv6 and Linux can proceed independently. The Linux image will carry its own initial filesystem.
 
 Start with the [M0 bring-up checklist](docs/PLAN.md#ibex). See [how runs are checked](docs/PLAN.md#verification) and [what the existing measurements cover](docs/PLAN.md#performance).
+
+## License
+
+The original code and documentation in this project use [Apache-2.0 WITH LLVM-exception](LICENSE). See the [reading copy](LICENSE.md) and [unofficial Japanese translation](LICENSE.ja.md). External CPU RTL, operating systems, tools and images retain their own licenses.

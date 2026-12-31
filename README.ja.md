@@ -1,11 +1,14 @@
 # kirimasim-riscv-soc
 
-本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針](AI_POLICY.ja.md)
+本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針 第 1.1 版](AI_POLICY.ja.md)
 
-[開発計画](docs/PLAN.ja.md) · [English](README.md) · [Development plan](docs/PLAN.md)
+[ドキュメント一覧](docs/README.ja.md) · [構成図](docs/ARCHITECTURE.ja.md) · [開発計画](docs/PLAN.ja.md) · [CI と検査手順](docs/CI.ja.md) · [FAQ](docs/FAQ.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [English](README.md)
+
+[![CI](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ci.yml?query=branch%3Amain)
+[![AI 方針の検査](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml?query=branch%3Amain)
+[![Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 [![計画段階](https://img.shields.io/badge/status-planning-875400)](docs/PLAN.ja.md)
-[![AI 開発方針 第 1.1 版](https://img.shields.io/badge/AI%20policy-1.1-40556B)](AI_POLICY.ja.md)
 [![対象シミュレータ kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
 [![Ibex RV32 の目標は FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.ja.md#freertos)
 [![CVA6 RV64 の目標は xv6 と Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.ja.md#linux)
@@ -32,6 +35,16 @@
 
 **現在は計画段階です。** このリポジトリにはまだ SoC 本体、ファームウェアのビルド環境、起動実績はありません。以下はすべて未達の目標です。
 
+## 手元で実行できる検査
+
+Git と Python 3.12 を用意し、リポジトリのルートで実行します。
+
+```sh
+python3 tools/local_ci.py
+```
+
+日英のリンク、ライセンス、AI 方針、工程の対応、[Ibex の計算例](docs/ARCHITECTURE.ja.md#ibex)を検査します。現段階で CI が確認するのはリポジトリの整合性です。RTL シミュレーションと OS 起動は今後の検証項目です。[検査内容と失敗時の対処](docs/CI.ja.md)
+
 ## 何ができれば合格か
 
 | 段階 | 確認する動作 |
@@ -57,3 +70,7 @@ flowchart TD
 番号は着手順の目安です。RV64 基盤の M7a が通れば、xv6 と Linux は独立して進められます。Linux の初期ファイルシステムはカーネルに組み込みます。
 
 最初の作業は [M0 の立ち上げ手順](docs/PLAN.ja.md#ibex)です。[合否判定と回帰試験](docs/PLAN.ja.md#検証)、[既存の性能測定の適用範囲](docs/PLAN.ja.md#性能)も参照してください。
+
+## ライセンス
+
+本プロジェクトの独自のコードと文書には [Apache-2.0 WITH LLVM-exception](LICENSE) を適用します。[日本語の参考訳](LICENSE.ja.md)を用意しています。外部の CPU RTL、OS、ツール、イメージにはそれぞれの配布条件が適用されます。

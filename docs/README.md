@@ -1,0 +1,17 @@
+# Documentation
+
+[Project overview](../README.md) · [日本語](README.ja.md)
+
+Start with the [SoC architecture](ARCHITECTURE.md) to follow an instruction fetch and an interrupt. The [development plan](PLAN.md) explains how each milestone will be tested. The [repository checks](CI.md) are available now.
+
+| Task | Guide | What to look for |
+| --- | --- | --- |
+| Trace the first Ibex instruction | [RV32 platform](ARCHITECTURE.md#ibex) | How the ELF address maps to a RAM word and a fetch request |
+| Check a FreeRTOS interrupt | [M2–M6](PLAN.md#freertos) | When a higher-priority task should resume while another task is running |
+| Compare xv6 and Linux startup | [RV64 platform](ARCHITECTURE.md#cva6) | Direct M-mode startup and the path through OpenSBI |
+| Decide whether Linux booted | [M8–M10](PLAN.md#linux) | PID 1 self-test, shell replies and rejection of input echo |
+| Diagnose a stall | [FAQ](FAQ.md) | Which signal or register to inspect after the last console message |
+| Decode a term | [Glossary](GLOSSARY.md) | Where hart, Sv39, PLIC and DTB enter a verification plan |
+| Interpret timings | [Performance](PLAN.md#performance) | What was measured and what to measure again on RV64 |
+
+Before submitting changes, see the [CI guide](CI.md), [AI policy](../AI_POLICY.md), [license](../LICENSE) and [reading copy](../LICENSE.md).
