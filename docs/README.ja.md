@@ -9,6 +9,7 @@
 | Ibex の最初の命令を調べる | [RV32 の構成](ARCHITECTURE.ja.md#ibex) | ELF のアドレス、RAM のワード番号、命令ポートの対応 |
 | FreeRTOS で割り込みを確認する | [M2～M6](PLAN.ja.md#freertos) | 低優先度タスクの実行中に高優先度タスクが再開する条件 |
 | xv6 と Linux の起動経路を比べる | [RV64 の構成](ARCHITECTURE.ja.md#cva6) | M モードからの直接起動と OpenSBI 経由の起動の違い |
+| Linux カーネルの実行記録を読む | [kirimasim の実測](LINUX.ja.md#kirimasim-でのカーネル実行開始) | OpenSBI から先頭命令への移行、停止理由、警告 |
 | Linux 起動成功を判定する | [M8～M10](PLAN.ja.md#linux) | PID 1 の自己検査、シェル応答、入力エコーの除外 |
 | 実行が進まない原因を絞る | [FAQ](FAQ.ja.md) | 最後の出力から次に調べる信号やレジスタを選ぶ方法 |
 | 用語を確認する | [用語集](GLOSSARY.ja.md) | hart、Sv39、PLIC、DTB などと検証箇所の関係 |

@@ -1,0 +1,195 @@
+{
+  "test": "linux-kernel-entry",
+  "backend": "kirimasim",
+  "status": "kernel entry observed, stopped by request",
+  "scope": "No full Linux boot or shell verdict. M8 through M10 remain open.",
+  "observed_at": "2027-01-01T16:00:36+09:00",
+  "host": "Apple M5 Max, macOS arm64",
+  "rtl_inputs_revision": "2b7b65a6c4468ee400a91f60de3a82d7a1648d23",
+  "working_directory": "build/cva6/linux-native",
+  "launch": "Local native trial with the prepared VM inputs. A separate trace watcher requested SIGTERM on kernel entry.",
+  "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+  "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, 128 MiB, one tick per cycle",
+  "command": [
+    "kirimasim",
+    "--single-unit",
+    "--top=linux_tb",
+    "--timescale=1ns/1ps",
+    "+define+SYNTHESIS",
+    "+define+CVA6_TIMER",
+    "+define+CVA6_IO",
+    "+define+CVA6_PLATFORM",
+    "--state=4",
+    "--seed=0",
+    "--tier=native",
+    "--cache-dir=../cache",
+    "-f",
+    "vector_mux.f",
+    "../../../sim/cva6/linux_tb.sv"
+  ],
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "boot": {
+    "archive_sha256": "3b7a5e78c65f751c38a37e4b97b2cf79ad9cd72bbcd8796a06fbecf335368c79",
+    "flags": [
+      "LLVM=1",
+      "PLATFORM=generic",
+      "PLATFORM_RISCV_XLEN=64",
+      "PLATFORM_RISCV_ISA=rv64imafdc_zicsr_zifencei",
+      "REPRODUCIBLE=y",
+      "FW_DYNAMIC=n",
+      "FW_JUMP=n",
+      "FW_PAYLOAD=y",
+      "FW_TEXT_START=0x80000000",
+      "FW_PAYLOAD_OFFSET=0x200000",
+      "FW_PAYLOAD_FDT_OFFSET=0x2200000",
+      "FW_PAYLOAD_PATH=Image"
+    ],
+    "inputs": {
+      "build/linux/build.json": "1e3044598c777914664527c9c77cb5b9c5016201e6d002a774886c555e395d34",
+      "firmware/linux/reset.S": "b1b19022306739470778ba0792ffd1e929cfdc14490501489f0da0d995471f6d",
+      "firmware/linux/virt.dts": "ba8993f58881057bc25fcbb192076637fa7dbe9668b3b204d9cc748a1dddff77",
+      "tools/linux_boot.py": "78e5f2d1f7f9d2ce447ae2a29d1edf29fd569529c1de7abbb41006284b888b96"
+    },
+    "opensbi": "https://codeload.github.com/riscv-software-src/opensbi/tar.gz/fe80d69f84c27748957a0d1efc7a10239ce6a2f6",
+    "outputs": {
+      "build/linux/firmware.bin": "c740c376daa9582b8a9d17413064def628cd53ca72b0f149166e44315db14974",
+      "build/linux/initramfs.cpio": "4ec03f2cad91a1c4df3808473d3902f014db03f246aa702f43919d5c7ef784fe",
+      "build/linux/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
+      "build/linux/virt.dtb": "81e5682837b1e947753e063738e3661c72e67c5e7d82225019ea76d1c25ed5f1"
+    },
+    "payload_sha256": "6d9e6a90c9689276f260263e4288e8127bb0f432902fdf36f63600084ff0edc6",
+    "payload_span": 22904832,
+    "regions": {
+      "firmware.bin": "0x80000000",
+      "initramfs.cpio": "0x84000000",
+      "reset.bin": "0x82100000",
+      "virt.dtb": "0x82200000"
+    },
+    "test": "linux",
+    "tools": {
+      "clang": "Homebrew clang version 23.1.8",
+      "dtc": "Version: DTC 1.8.1",
+      "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+      "ld.lld": "Homebrew LLD 23.1.8 (compatible with GNU linkers)"
+    }
+  },
+  "inputs": {
+    "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+    "build/cva6/linux-native/commands.hex": "b9ae9b543fc8a7e2085ef133b7ec5e0d1be3ce123edc2f1bf8e3023fb20b1dae",
+    "build/cva6/linux-native/csr_vector_mux.sv": "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b",
+    "build/cva6/linux-native/ram.hex": "6a82fd2283632ccafab9a50bb599144c150f4422b96df49a9243120efb6e3da8",
+    "build/cva6/linux-native/vector_mux.f": "661c295e1bcf9cea38a817cbd921dbd2f4f9d7fc22429df20eff65b80e738fec",
+    "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+    "sim/cva6/config.svh": "a187be40a15fd3cca8567cd42777a39d313bdfdb8bce9ca0752777102f132e5a",
+    "sim/cva6/linux_bus.svh": "956c737e6045216999aa27d99a9ca1a30a5086f381c27e55a3043db3c79359ba",
+    "sim/cva6/linux_devices.svh": "7a0626b7fa982ee48b408f70f05410a7324957fe68c2a40e9bfff649edbd8a9a",
+    "sim/cva6/linux_tb.sv": "1223dc3781c8dd0878455b7a2d50f571c565e6f8d6cfcc329c97e4e3566252e0",
+    "tools/cva6.py": "96b101c3bda604941c57b5fa4d8fae87427eae97a6275ff47120d672635a1fc9",
+    "tools/linux_qemu.py": "ed0af0e951f4d031d08ca4d19f23a3414f93348b3dc9de77e2ea4c91a1568378",
+    "tools/linux_rtl.py": "15b38dc595d58875214044087abe0040b49d46190e2b5a161b0095a27c842c73",
+    "tools/sim_common.py": "c213de84270e0e6f205f526672fbae74ebd6519deaf0caac39240b63d4b61a85"
+  },
+  "images": {
+    "busybox_sha256": "58d2214a6ec519e1feaca52aba39e28b674b9679a28bb76634618776e28a2373",
+    "command": [
+      "riscv64-elf-gcc",
+      "-march=rv64imac",
+      "-mabi=lp64",
+      "-Os",
+      "-ffreestanding",
+      "-fno-pie",
+      "-no-pie",
+      "-fno-stack-protector",
+      "-nostdlib",
+      "-mno-relax",
+      "-Wl,-e,_start,-s",
+      "../../firmware/linux/init.c",
+      "-o",
+      "init"
+    ],
+    "compiler": "riscv64-elf-gcc (GCC) 16.2.0",
+    "initramfs": "external newc",
+    "inputs": {
+      "firmware/linux/init.c": "79586d7c79fc7279d97494fbe1baa19f2c694ee2dfc331f5c19e3c56f8516773",
+      "tools/linux_image.py": "6c4aab1bc524034aeae4f474689ad311b01a99620f8952a4c6a664293aab17fa"
+    },
+    "kernel_span": 22904832,
+    "outputs": {
+      "build/linux/Image": "6d9e6a90c9689276f260263e4288e8127bb0f432902fdf36f63600084ff0edc6",
+      "build/linux/init": "0199bc500804523932132504291ffde86dcdc14c9649bafefabaf70d0c6f6c4b",
+      "build/linux/initramfs.cpio": "4ec03f2cad91a1c4df3808473d3902f014db03f246aa702f43919d5c7ef784fe",
+      "build/linux/kernel.config": "2620c5c403ca5db0e1d20aef41dbbc36c4c37e99c72132f8466ac982155dd7c3"
+    },
+    "packages": {
+      "busybox-static-1.37.0-r34.apk": "a7a1cafb3e4c6d1ac86f5c0a9c2a5370369fde6870b71228bb07c7dc50953e73",
+      "linux-lts-6.18.71-r0.apk": "19e19dfb4510ef0fbc04d459aa646ed05525a117e0e00ef24e51efb906a24d73"
+    },
+    "source": "https://dl-cdn.alpinelinux.org/alpine/v3.23/main/riscv64/"
+  },
+  "entry": {
+    "cycle": 4405866,
+    "mode": "S",
+    "pc": "0x80200000",
+    "instruction": "0x5a4d",
+    "registers": {
+      "a0": "0x0",
+      "a1": "0x82200000",
+      "satp": "0x0"
+    },
+    "instruction_trace": [
+      "44058505ns  4405843 M 0000000080006442 0 18005073 csrwi           0, satp",
+      "44058575ns  4405850 M 0000000080006446 0 0000854a c.mv           a0, x0, s2            a0  :0000000000000000 s2  :0000000000000000",
+      "44058585ns  4405851 M 0000000080006448 0 000085a6 c.mv           a1, x0, s1            a1  :0000000082200000 s1  :0000000082200000",
+      "44058595ns  4405852 M 000000008000644a 0 30200073 mret",
+      "44058735ns  4405866 S 0000000080200000 0 00005a4d c.li           s4, -13               s4  :fffffffffffffff3",
+      "44058765ns  4405869 S 0000000080200002 0 0d60106f j              pc + 4310"
+    ],
+    "commit_trace": [
+      "3 0x0000000080006442 (0x18005073)",
+      "3 0x0000000080006446 (0x854a) x10 0x0000000000000000",
+      "3 0x0000000080006448 (0x85a6) x11 0x0000000082200000",
+      "3 0x000000008000644a (0x30200073)",
+      "1 0x0000000080200000 (0x5a4d) x20 0xfffffffffffffff3",
+      "1 0x0000000080200002 (0x0d60106f)"
+    ]
+  },
+  "uart": {
+    "first_tx_cycle": 1751665,
+    "excerpt": [
+      "OpenSBI v1.10",
+      "Domain0 Next Address        : 0x0000000080200000",
+      "Domain0 Next Arg1           : 0x0000000082200000",
+      "Domain0 Next Mode           : S-mode",
+      "Boot HART ID                : 0"
+    ]
+  },
+  "stop": {
+    "signal": "SIGTERM",
+    "returncode": -15,
+    "host_timeout": false,
+    "shell_runner_error": "simulation error or timeout",
+    "last_complete_trace_cycle": 4405998,
+    "cycles_after_entry": 132,
+    "wall_limit_seconds": 604800,
+    "wall_seconds_including_startup_and_shutdown": 8781.4
+  },
+  "warning_counts": {
+    "sequence can never be matched [-Wseq-no-match]": 5,
+    "comparison of 1-bit unsigned value == 255 is always false [-Wtautological-range-compare]": 1,
+    "format flag '-' with %s is not in IEEE 1800-2023": 37,
+    "format flag '0' with %X is not in IEEE 1800-2023": 5,
+    "pop from an empty queue": 1
+  },
+  "outputs": {
+    "events.log": "0a55a9bbba895924a65152f9f7b82e5722b8b0a2eef959bbad5a05a9a21e4372",
+    "trace_hart_0.log": "b28b44660405dc417bdc6ccc5c7332f620256228aa0aabe951ce749961ea5d3c",
+    "trace_hart_0_commit.log": "e377cea4479a56d23f139d351266d790365fc24811dde87d74546fa241345c95",
+    "stderr.log": "ec7e50d88eef0389262deb6b5d97fd4983c72586d33b0333360ca8ae5f97bafb",
+    "result.json": "7e82601a7711af621fb9d126974372af0c82b4a532a2d471395ce32786d84be3"
+  }
+}

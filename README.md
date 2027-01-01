@@ -9,6 +9,7 @@ We use AI to assist development. People decide specifications and acceptance. [A
 [![Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 [![Ibex M0–M6 verified](https://img.shields.io/badge/Ibex-M0--M6%20verified-276749)](docs/PLAN.md)
+[![RV64 Linux kernel entry observed](https://img.shields.io/badge/RV64%20Linux-kernel%20entry%20observed-276749)](docs/LINUX.md#kernel-entry-in-kirimasim)
 [![Target simulator · kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
 [![Ibex RV32 target · FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.md#freertos)
 [![CVA6 RV64 targets · xv6 and Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.md#linux)
@@ -31,9 +32,11 @@ Base implementation and verification on published standards and specifications, 
 
 ## Project overview
 
-The goal is to boot **64-bit Linux on CVA6 RTL in [kirimasim](https://github.com/kurochan001/kirimasim)** and run commands over a simulated UART. We will start with a smaller system where a timer interrupt preempts a running FreeRTOS task on Ibex.
+The goal is to boot **64-bit Linux on CVA6 RTL in [kirimasim](https://github.com/kurochan001/kirimasim)** and run commands over a simulated UART.
 
-**Verified in kirimasim through Ibex M6 and CVA6 M7a-7.** On Ibex, FreeRTOS handled interrupts, exchanged data and recovered from a UART overrun. UVM and SVA checked responses. CVA6 stored and loaded a 64-bit value and printed `HELLO64`. The [xv6 kernel](docs/XV6.md) printed its boot banner. The xv6 shell and Linux boot remain unverified in kirimasim.
+**CVA6 executed the first instruction of Linux 6.18.71 in kirimasim.** On January 1, 2027, OpenSBI handed control to the kernel. CVA6 retired the instruction at `0x80200000` in S-mode at cycle 4,405,866. We requested a stop at kernel entry. Completion of kernel initialization, PID 1 and the shell remain unverified in kirimasim. [Run details and warnings](docs/LINUX.md#kernel-entry-in-kirimasim) · [Trace excerpts and settings](docs/results/linux-kernel-entry.json)
+
+We verified Ibex M0–M6 and CVA6 M7a-1 through M7a-7 in kirimasim. On Ibex, FreeRTOS handled interrupts, exchanged data and recovered from a UART overrun. UVM and SVA checked responses. CVA6 stored and loaded a 64-bit value and printed `HELLO64`. The [xv6 kernel](docs/XV6.md) printed its boot banner. The xv6 shell remains unverified.
 
 - Follow the [Ibex run guide](docs/IBEX.md) and run `make regress` for M0–M3, then `make m4 m5 m6` for communication and fault injection.
 - Follow the [CVA6 run guide](docs/CVA6.md) and run `make m7a-1` for the first fetch and `make m7a-2` for the fixed RV64 test. Run `make m7a-3` for AXI bursts, byte enables and atomic operations. Run `make m7a-4` for privilege transitions and PMP. Separate trap entries use a [simulation workaround](docs/CVA6.md#trap-vector-selection). Run `make m7a-5` for Sv39 remapping and instruction, load and store page faults. Run `make m7a-6` for time reads, timer forwarding, PLIC and UART tests. Compare the two platforms with `make m7a-7`.
@@ -73,7 +76,7 @@ flowchart TD
     K --> B["M10 · BusyBox shell"]
 ```
 
-After M1, bring up the [minimal CVA6 system](docs/PLAN.md#cva6) and measure simulation speed alongside FreeRTOS development. Once all M7a steps pass, xv6 and Linux can proceed independently. The Linux image will carry its own initial filesystem.
+The [M7a RV64 platform](docs/PLAN.md#cva6) supports independent xv6 and Linux tests. This Linux run passed an external initramfs through the device tree. The planned built-in initramfs remains unverified.
 
 Start with the [Ibex run guide](docs/IBEX.md). See [how runs are checked](docs/PLAN.md#verification) and [what the existing measurements cover](docs/PLAN.md#performance).
 

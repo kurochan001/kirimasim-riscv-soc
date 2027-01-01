@@ -6,7 +6,7 @@
 
 ### Can I boot an OS from this repository today?
 
-Yes. [Run `make m2 m3`](IBEX.md) to start FreeRTOS on Ibex and exercise timer preemption. xv6 and Linux boots remain unverified. A passing repository check does not establish that a CPU ran any instructions. The first [Ibex test](PLAN.md#ibex) runs a small program directly from RAM. FreeRTOS, xv6 and Linux each have separate acceptance tests in the plan.
+Yes. [Run `make m2 m3`](IBEX.md) to start FreeRTOS on Ibex and exercise timer preemption. On CVA6, kirimasim reached the [xv6 banner](XV6.md) and the [first Linux instruction](LINUX.md#kernel-entry-in-kirimasim). Both shells remain unverified in kirimasim. To try the Linux shell in QEMU, run `make linux-console`.
 
 ### What will kirimasim actually simulate?
 
@@ -14,7 +14,7 @@ kirimasim will simulate the CPU RTL, its connections to memory and peripherals, 
 
 ### Why start with Ibex if the goal is Linux?
 
-Ibex lets us test reset, RAM, timers and task switching in a small RV32 system. The proposed RV64 CVA6 configuration adds the privilege modes and address translation needed for the [Linux path](PLAN.md#linux). The test strategy carries over, while memory maps and firmware builds are specific to each target.
+Ibex lets us test reset, RAM, timers and task switching in a small RV32 system. The RV64 CVA6 configuration adds the privilege modes and address translation needed for the [Linux path](PLAN.md#linux). The test strategy carries over, while memory maps and firmware builds are specific to each target.
 
 ## Deciding what passed
 
@@ -39,7 +39,7 @@ The [negative tests](PLAN.md#negative-tests) check what happened up to the cycle
 
 ### Must xv6 reach its shell before Linux work starts?
 
-Both paths depend on [M7a](PLAN.md#cva6). After that they can proceed independently. The xv6 port starts in M-mode and needs a disk for `fs.img`. Linux enters S-mode through OpenSBI and uses an initramfs built into its image. A delay in the xv6 disk driver need not block the OpenSBI test.
+Both paths depend on [M7a](PLAN.md#cva6). After that they can proceed independently. The xv6 port starts in M-mode and needs a disk for `fs.img`. The [Linux test](LINUX.md) entered S-mode through OpenSBI and passed the location of an external initramfs in the device tree. A delay in the xv6 disk driver need not block the OpenSBI test.
 
 ## Debugging and timing
 
@@ -57,7 +57,7 @@ Start at the last confirmed event. The following checks narrow the search withou
 
 ### Can I use the CoreMark figure to budget a Linux boot?
 
-The [published CVA6 timing](PLAN.md#performance) used a 32-bit configuration. RV64 Linux boot time remains unknown. Once the RV64 platform runs, measure cycles and elapsed time to each boot milestone separately. Keep simulator settings and waveform capture consistent. A target clock frequency alone cannot predict elapsed time on the host.
+The [published CoreMark timing](PLAN.md#performance) used a 32-bit configuration. The [RV64 kernel entry run](LINUX.md#kernel-entry-in-kirimasim) took about 2 h 26 min including compilation and shutdown. We have no kirimasim timing for reaching PID 1 or the shell.
 
 ### What makes a failure reproducible?
 

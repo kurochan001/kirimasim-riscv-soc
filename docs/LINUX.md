@@ -1,8 +1,59 @@
-# RV64 Linux console
+# RV64 Linux boot and console
 
 [日本語](LINUX.ja.md) · [Acceptance criteria](PLAN.md#linux) · [QEMU runs](results/linux-qemu.json)
 
-## Software check on the host
+## Kernel entry in kirimasim
+
+**On January 1, 2027, CVA6 executed the first instruction of Linux 6.18.71 in S-mode.**
+We matched the address printed by OpenSBI v1.10 against the CVA6 instruction
+and commit traces. The [run record](results/linux-kernel-entry.json) includes
+the settings, trace excerpts and SHA-256 hashes.
+
+| Observation | Cycle | Evidence |
+| --- | ---: | --- |
+| First UART byte | 1,751,665 | The `OpenSBI v1.10` banner followed. |
+| Return from OpenSBI | 4,405,852 | CVA6 executed `mret` at `0x8000644a` in M-mode. |
+| First Linux instruction | 4,405,866 | CVA6 retired `0x5a4d` at `0x80200000` in S-mode. It matches the first two bytes of the loaded `Image`. |
+| Last complete instruction trace line | 4,405,998 | The trace continued for 132 cycles after entry. |
+
+Just before the handoff, OpenSBI cleared `satp`, set `a0` to hart ID 0 and
+loaded the DTB physical address `0x82200000` into `a1`. The kernel entry
+address is aligned to 2 MiB.
+
+The monitor sent **SIGTERM** when it detected kernel entry at 16:00:36 JST.
+Buffered trace output accounts for the delay between entry and detection.
+The shell runner recorded `simulation error or timeout` in `result.json`
+because the process exited with code `-15`. The run recorded
+`host_timeout=false` and no fatal diagnostic before the requested stop.
+
+Kernel initialization, the `LINUX_PID1_OK` marker
+from PID 1 and the shell exchange remain unverified in kirimasim. The
+[M8–M10 checks](PLAN.md#linux), including the separate supervisor timer
+probe, remain open.
+
+### Run settings and warnings
+
+- On an Apple M5 Max running macOS, kirimasim 0.7.5 (`6a1240968549`) ran
+  in native mode with four-state logic and seed 0. Wall time including
+  compilation and shutdown was 8,781.4 seconds (about 2 h 26 min).
+- The single-hart `fpga_linux_cv64a6` configuration used RV64, `FpgaEn=0`,
+  128 MiB of RAM, one timer tick per clock and the
+  [trap vector workaround](CVA6.md#trap-vector-selection).
+- The tracer warned once about an empty store address queue. We also
+  checked the commit trace for the handoff. Other warnings covered five
+  assertion sequences that cannot match, one comparison that is always
+  false and 42 format flags.
+
+A local monitor stopped this trial. The standard `make rtl-linux-native`
+target continues toward the shell. To inspect the first Linux
+instruction and the four preceding instructions in the saved logs, run the
+following command.
+
+```sh
+grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_commit.log
+```
+
+## Software check in QEMU
 
 The QEMU `virt` machine booted Linux 6.18.71 and started a static BusyBox 1.37 shell.
 Two builds produced identical hashes for all four loaded regions. The two shell

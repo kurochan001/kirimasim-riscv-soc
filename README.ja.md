@@ -9,6 +9,7 @@
 [![Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 [![Ibex M0–M6 確認済み](https://img.shields.io/badge/Ibex-M0--M6%20verified-276749)](docs/PLAN.ja.md)
+[![RV64 Linux カーネル実行開始を確認](https://img.shields.io/badge/RV64%20Linux-kernel%20entry%20observed-276749)](docs/LINUX.ja.md#kirimasim-でのカーネル実行開始)
 [![対象シミュレータ kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
 [![Ibex RV32 の目標は FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.ja.md#freertos)
 [![CVA6 RV64 の目標は xv6 と Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.ja.md#linux)
@@ -31,9 +32,11 @@
 
 ## プロジェクトの概要
 
-最終目標は、[kirimasim](https://github.com/kurochan001/kirimasim) で **CVA6 の RTL を動かし、64bit Linux を起動して UART 経由でコマンドを実行すること**です。まず小規模な Ibex で、タイマ割り込みによって FreeRTOS の実行タスクが切り替わることを確認します。
+最終目標は、[kirimasim](https://github.com/kurochan001/kirimasim) で **CVA6 の RTL を動かし、64bit Linux を起動して UART 経由でコマンドを実行すること**です。
 
-**Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。** Ibex で FreeRTOS の割り込み、タスク間通信、UART の復帰を検査し、UVM と SVA で応答を照合しました。CVA6 は 64bit 値を RAM に書いて読み戻し、`HELLO64` を出力しました。[xv6 カーネル](docs/XV6.ja.md)の起動メッセージまで確認しました。kirimasim での xv6 シェルと Linux の起動は未確認です。
+**kirimasim で CVA6 が Linux 6.18.71 の先頭命令を実行しました。** 2027年1月1日の試験では、OpenSBI から制御が移り、4,405,866 サイクル目に S モードで `0x80200000` の命令が確定しました。カーネルへの移行を確認して停止したため、初期化の完了、PID 1 の起動、シェルの応答は kirimasim では未確認です。[実行記録と警告](docs/LINUX.ja.md#kirimasim-でのカーネル実行開始) · [ログ抜粋と実行条件](docs/results/linux-kernel-entry.json)
+
+Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。Ibex で FreeRTOS の割り込み、タスク間通信、UART の復帰を検査し、UVM と SVA で応答を照合しました。CVA6 は 64bit 値を RAM に書いて読み戻し、`HELLO64` を出力しました。[xv6 カーネル](docs/XV6.ja.md)の起動メッセージも確認しました。xv6 のシェル応答は未確認です。
 
 - [Ibex の実行手順と記録](docs/IBEX.ja.md)に沿って、`make regress` で M0～M3、`make m4 m5 m6` で通信と故障注入を実行できます。
 - [CVA6 の実行手順と記録](docs/CVA6.ja.md)に沿って、`make m7a-1` で初回フェッチ、`make m7a-2` で RV64 の固定試験、`make m7a-3` で AXI バースト、部分書き込み、アトミック操作を検査できます。`make m7a-4` は特権レベルの遷移と PMP を検査します。例外入口を分けた試験には[シミュレーション上の回避策](docs/CVA6.ja.md#例外入口の選択)を使います。`make m7a-5` は Sv39 の再マッピングと命令・読み出し・書き込みのページフォルトを検査します。`make m7a-6` では時刻取得、タイマ中継、PLIC、UART を検査します。`make m7a-7` で最小構成と共通基盤を比較します。
@@ -73,7 +76,7 @@ flowchart TD
     K --> B["M10 · BusyBox shell"]
 ```
 
-M1 完了後は、FreeRTOS の開発と並行して [CVA6 の最小構成](docs/PLAN.ja.md#cva6)を立ち上げ、実効速度を測ります。M7a の全工程が通れば、xv6 と Linux は独立して進められます。Linux の初期ファイルシステムはカーネルに組み込みます。
+M7a の [RV64 共通基盤](docs/PLAN.ja.md#cva6)上で、xv6 と Linux の試験を独立して進められます。今回の Linux 試験では外部 initramfs をデバイスツリー経由で渡しました。計画にあるカーネル組み込み方式は未検証です。
 
 [Ibex の再現手順](docs/IBEX.ja.md)を用意しています。[合否判定と回帰試験](docs/PLAN.ja.md#検証)、[既存の性能測定の適用範囲](docs/PLAN.ja.md#性能)も参照してください。
 

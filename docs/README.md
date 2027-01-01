@@ -9,6 +9,7 @@ Start with the [SoC architecture](ARCHITECTURE.md) to follow an instruction fetc
 | Trace the first Ibex instruction | [RV32 platform](ARCHITECTURE.md#ibex) | How the ELF address maps to a RAM word and a fetch request |
 | Check a FreeRTOS interrupt | [M2–M6](PLAN.md#freertos) | When a higher-priority task should resume while another task is running |
 | Compare xv6 and Linux startup | [RV64 platform](ARCHITECTURE.md#cva6) | Direct M-mode startup and the path through OpenSBI |
+| Inspect Linux kernel entry | [kirimasim run](LINUX.md#kernel-entry-in-kirimasim) | Handoff from OpenSBI, reason for stopping and warnings |
 | Decide whether Linux booted | [M8–M10](PLAN.md#linux) | PID 1 self-test, shell replies and rejection of input echo |
 | Diagnose a stall | [FAQ](FAQ.md) | Which signal or register to inspect after the last console message |
 | Decode a term | [Glossary](GLOSSARY.md) | Where hart, Sv39, PLIC and DTB enter a verification plan |
