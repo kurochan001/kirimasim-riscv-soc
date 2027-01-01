@@ -25,5 +25,10 @@ void soc_fail(void) __attribute__((noreturn));
 #endif
 #ifdef IPC_MUTEX
 #define configUSE_MUTEXES                       1
+#endif
+#if defined(IPC_MUTEX) || defined(VERIFY_UART)
 #define INCLUDE_uxTaskPriorityGet               1
+#endif
+#ifdef VERIFY_UART
+#define INCLUDE_eTaskGetState                   1
 #endif

@@ -11,7 +11,8 @@ import subprocess
 import sys
 import tomllib
 
-from ibex_check import CASES, IPC, TASKS, evaluate
+import uvm_source
+from ibex_check import CASES, IPC, TASKS, VERIFY, evaluate, verification
 from sim_common import ROOT, digest, hashes, load, pinned_files, relative, run_sim, save, version
 
 BUILD = ROOT / "build/ibex"
@@ -24,7 +25,8 @@ RTL = BUILD / "rtl" / SOURCES["revision"]
 BASE, ENTRY, SIZE = 0x100000, 0x100080, 256 * 1024
 FLAGS = {"hello": [], "nonzero": ["-DNONZERO"], "spin": ["-DSPIN"], "timer": []}
 SUITES = {"m0": ("bus", "hello", "nonzero", "spin"), "m1": ("timer_bus", "timer"),
-          "m2": ("task",), "m3": ("preempt", "blocked"), "m4": tuple(IPC), "m5": ("uart_bus", "uart")}
+          "m2": ("task",), "m3": ("preempt", "blocked"), "m4": tuple(IPC),
+          "m5": ("uart_bus", "uart"), "m6": VERIFY}
 UNITS = {"bus": "bus_tb", "timer_bus": "timer_tb", "uart_bus": "uart_tb"}
 RTOS = FW / "freertos"
 KERNEL = tomllib.loads((RTOS / "sources.toml").read_text())
@@ -40,7 +42,7 @@ def freertos(case, work):
     includes = [RTOS, KERNEL_DIR / "include", port,
                 port / "chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions"]
     app = "ipc.c" if case in IPC else "app.c"
-    if case == "uart":
+    if case == "uart" or case in VERIFY:
         app = "uart.c"
     files = [RTOS / name for name in ("vectors.S", "runtime.c", app)]
     files.extend(KERNEL_DIR / name for name in ("list.c", "tasks.c", "queue.c"))
@@ -51,8 +53,10 @@ def freertos(case, work):
         flags.append("-DPREEMPT")
     if case in IPC:
         flags.append("-DIPC_" + case.upper())
-    if case == "uart":
+    if case == "uart" or case in VERIFY:
         flags.append("-DUART_TEST")
+    if case in VERIFY:
+        flags.append("-DVERIFY_UART")
     return flags, files
 
 
@@ -115,7 +119,7 @@ def build(case, cc):
     symbols = {name: int(address, 16) for address, _, name in (s.split() for s in lines)}
     if isa.endswith("zicsr") and (symbols["vectors"] != BASE or symbols["timer_vector"] != BASE + 28):
         raise ValueError("incorrect Ibex vector layout")
-    if case == "uart" and symbols["external_vector"] != BASE + 44:
+    if (case == "uart" or case in VERIFY) and symbols["external_vector"] != BASE + 44:
         raise ValueError("incorrect external vector")
     elf = work / "firmware.elf"
     image = work / "ram.hex"
@@ -146,15 +150,28 @@ def run(case, args, rtl):
     if not exe:
         raise ValueError("set KIRIMASIM to the kirimasim executable")
     exe = str(Path(exe).resolve())
+    extra = []
+    if case in VERIFY:
+        (work / "coverage.json").unlink(missing_ok=True)
+        src = relative(uvm_source.SRC, work)
+        extra = ["--timescale=1ns/1ps", "+define+UVM_NO_DPI", "+define+SOC_VERIFY",
+                 "+incdir+" + src, src + "/uvm_pkg.sv", "--coverage=coverage.json",
+                 "--code-coverage=assertion", "--coverage-scope=soc_tb"]
     cmd = [exe, "--single-unit", f"--top={top}", "--state=4", f"--seed={args.seed}",
-           "--tier=vm" if unit else f"--tier={args.tier}", "--cache-dir=../cache",
+           "--tier=vm" if unit or case in VERIFY else f"--tier={args.tier}", "--cache-dir=../cache", *extra,
            *[relative(p, work) for p in files + ([] if unit else rtl)], f"+cycles={args.cycles}"]
     if case in ("preempt", "blocked"):
         cmd.append(f"+progress={firmware['symbols']['progress']:08x}")
     if case == "blocked":
         cmd.append("+mask_timer")
-    if case == "uart":
+    if case == "uart" or case in VERIFY:
         cmd.append("+uart_test")
+    if case in VERIFY:
+        files.extend([SIM / "verification.svh", ROOT / "tools/uvm_source.py"])
+        for key in ("high", "low", "recovered"):
+            cmd.append(f"+{key}={firmware['symbols']['uart_' + key]:08x}")
+        if case != "verify":
+            cmd.append(f"+{case}_once")
     if not unit:
         files.append(SIM / "uart_driver.svh")
     record = {"test": case, "simulator": version(exe), "command": cmd,
@@ -163,6 +180,10 @@ def run(case, args, rtl):
               "inputs": hashes(files + [PIN]), "rtl_revision": None if unit else SOURCES["revision"]}
     print(f"running {case} ({record['simulator']})", flush=True)
     record.update(run_sim(cmd, work, args.wall_limit))
+    if case in VERIFY:
+        coverage = work / "coverage.json"
+        record.update(uvm_revision=uvm_source.REVISION,
+                      coverage_sha256=digest(coverage) if coverage.is_file() else None)
     record["events_sha256"] = digest(work / "events.log")
     save(work / "run.json", record)
 
@@ -180,6 +201,11 @@ def check(case):
                           record["firmware"]["image_sha256"] != digest(work / "ram.hex")):
         raise ValueError(f"{case}: image changed since simulation")
     result, console = evaluate(record, events.read_text())
+    if case in VERIFY:
+        coverage = work / "coverage.json"
+        if not record.get("coverage_sha256") or digest(coverage) != record["coverage_sha256"]:
+            raise ValueError("missing or modified coverage")
+        verification(case, result, events.read_text(), load(coverage))
     (work / "console.log").write_bytes(console)
     save(work / "result.json", {**record, **result})
     print(f"{case}: {result['verdict']} (expected {result['expected']}, "
@@ -211,6 +237,8 @@ def main():
         args.cycles = 60000 if TASKS.intersection(cases) else 2048
     if not 0 < args.cycles < 2**32 or args.wall_limit <= 0:
         parser.error("invalid cycle or wall limit")
+    if args.action != "check" and set(VERIFY).intersection(cases):
+        uvm_source.prepare(args.action in ("all", "fetch"))
     if args.action != "check" and TASKS.intersection(cases):
         pinned_files(KERNEL, "files", KERNEL_DIR, args.action in ("all", "fetch"))
     if args.action == "fetch" or (args.action in ("all", "run") and any(c not in UNITS for c in cases)):
@@ -230,6 +258,8 @@ def main():
         if "preempt" in cases and "blocked" in cases:
             if digest(BUILD / "preempt/ram.hex") != digest(BUILD / "blocked/ram.hex"):
                 raise ValueError("M3 must run the same image with and without timer masking")
+        if set(VERIFY).issubset(cases) and len({digest(BUILD / c / "ram.hex") for c in VERIFY}) != 1:
+            raise ValueError("M6 must use the same image for control and fault injections")
         return int(not all(verdicts))
     return 0
 

@@ -88,3 +88,19 @@ Run `make m5` or `python3 tools/ibex.py all --suite m5`. The [UART](../rtl/ibex/
 | `0x20028` | Bit 0 enables the RX interrupt. Reading the byte deasserts the interrupt. |
 
 [Both tests passed on 2027-01-01](results/ibex-m5.json). The bus test covers a short glitch, a missing stop bit, selective error clearing and invalid accesses. In the CPU test the [ISR](../firmware/ibex/freertos/uart.c) queued a byte, requested an immediate switch and woke a blocked task. It answered `P` with `OK` and a newline. With RX interrupts disabled, `!` and `#` arrived back to back. The receiver retained `!`, discarded `#` and cleared the overrun flag. After rearming, it answered `?` with `A` and a newline. External traps occurred at cycles 18,760 and 21,686. Exit code 0 arrived at 22,771. Native seed 0 and VM seed 73 produced identical CPU event logs.
+
+## M6 UVM, assertions and coverage
+
+Run `make m6` or `python3 tools/ibex.py all --suite m6`. The [download step](../tools/uvm_source.py) verifies the SHA-256 of [Accellera UVM 2020.3.1](https://github.com/accellera-official/uvm-core/tree/78c06547a2a0a29b3dc9dcafae62b75b2ff61544) and extracts the SystemVerilog sources and Apache-2.0 license under `build/uvm/`. The three cases use a single FreeRTOS image and the VM tier with `UVM_NO_DPI`.
+
+The [passive UVM monitors and scoreboard](../sim/ibex/verification.svh) compare serial transfers with writes and read responses at the UART data register. The testbench controls reset and completion. Four assertions check each port on the next clock after both accepted and absent requests (IEEE 1800-2023 §16.12). The fault injector alters the response valid signal seen by the CPU. An independent procedural monitor checks the same interface.
+
+[Results on 2027-01-01](results/ibex-m6.json) used four states and seed 0.
+
+| Case | Required evidence | Observation |
+| --- | --- | --- |
+| `verify` | M5 behavior, matching bus counts, scoreboard and coverage | 21,555 instruction and 3,819 data responses, 5 TX bytes, 3 RX bytes, 1 overrun, no mismatch. Exit 0 at cycle 22,774. |
+| `drop` | Suppress one data response | Both monitors flagged the missing response at cycle 12. Only `d_response` failed, once. |
+| `duplicate` | Repeat one data response in an idle slot | Both monitors flagged the extra response at cycle 13. Only `d_idle` failed, once. |
+
+The two negative cases require exactly the specified fault. Each case saves `coverage.json` under `build/ibex/<case>/`. In `verify` the testbench sampled RX interrupt enable, priority and receiver wait state at three retired firmware markers. The tasks check their priorities and the worker verifies the receiver is blocked. Each of the six bins was hit. This covers the selected states only. Two next-clock property attempts remained pending at shutdown, with all accepted requests accounted for.

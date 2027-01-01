@@ -38,6 +38,9 @@ initial if ($test$plusargs("uart_test")) forever begin
     end
     repeat (8) @(negedge clk);
     if (uart_tx !== 1) $fatal(1, "TX stop bit");
+`ifdef SOC_VERIFY
+    serial_mon.sample_pin(1, decoded);
+`endif
     $display("SOC tx %0d %h", cycles, decoded);
 end
 

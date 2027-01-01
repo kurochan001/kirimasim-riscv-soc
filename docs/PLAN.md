@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [日本語](PLAN.ja.md) · [Ibex](#ibex) · [FreeRTOS](#freertos) · [CVA6 and xv6](#cva6) · [Linux](#linux) · [Verification](#verification) · [Performance](#performance)
 
-**The goal is to run CVA6 (RV64) in kirimasim from reset through Linux user space and operate a shell over UART.** The first working example runs FreeRTOS on Ibex (RV32). See the [M0–M5 run records](IBEX.md) and the [M7a-1 and M7a-2 results](CVA6.md) for observed behavior. The milestones below define the acceptance tests. We will record results from this project separately from the existing measurements linked below.
+**The goal is to run CVA6 (RV64) in kirimasim from reset through Linux user space and operate a shell over UART.** The first working example runs FreeRTOS on Ibex (RV32). See the [M0–M6 run records](IBEX.md) and the [M7a-1 and M7a-2 results](CVA6.md) for observed behavior. The milestones below define the acceptance tests. We will record results from this project separately from the existing measurements linked below.
 
 ## Ibex
 
@@ -21,7 +21,9 @@ The first deliverable is a small SoC that runs from a clean checkout, with tests
 | `0x00100000–0x0013ffff` | 256 KiB RAM. Reserve the first 128 bytes for vectors and place `_start` at `0x00100080`. |
 | `0x00020000` / `0x00020004` | Character output / exit code |
 | `0x00020008` / `0x0002000c` | W2 cycle count / iteration count |
-| `0x00020010` / `0x00020018` | Proposed M1 bases for `mtime` / `mtimecmp`. Access each 64-bit register in two 32-bit halves. |
+| `0x00020010` / `0x00020018` | M1 bases for `mtime` / `mtimecmp`. Access each 64-bit register in two 32-bit halves. |
+
+See the [Ibex guide](IBEX.md) for the M5 UART registers at `0x00020020`, `0x00020024` and `0x00020028`.
 
 ### M1 · Interrupts and exception return
 

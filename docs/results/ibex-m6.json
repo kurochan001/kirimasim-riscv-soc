@@ -1,0 +1,294 @@
+{
+  "date": "2027-01-01",
+  "host": "macOS 27.3 arm64",
+  "reproduce": "make m6",
+  "rtl_manifest": "rtl/ibex/sources.toml",
+  "kernel_manifest": "firmware/ibex/freertos/sources.toml",
+  "runs": [
+    {
+      "assertion_failures": {
+        "d_idle": 0,
+        "d_response": 0,
+        "i_idle": 0,
+        "i_response": 0
+      },
+      "command": "kirimasim --single-unit --top=soc_tb --state=4 --seed=0 --tier=vm --cache-dir=../cache --timescale=1ns/1ps +define+UVM_NO_DPI +define+SOC_VERIFY +incdir+../../uvm/78c06547a2a0a29b3dc9dcafae62b75b2ff61544/src ../../uvm/78c06547a2a0a29b3dc9dcafae62b75b2ff61544/src/uvm_pkg.sv --coverage=coverage.json --code-coverage=assertion --coverage-scope=soc_tb ../../../sim/ibex/soc_tb.sv ../../../rtl/ibex/soc_bus.sv ../../../rtl/ibex/uart.sv [pinned RTL] +cycles=60000 +uart_test +high=001001f8 +low=0010019c +recovered=001002c8",
+      "configuration": "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
+      "coverage_bins": {
+        "mask_cp.enabled": 2,
+        "mask_cp.masked": 1,
+        "priority_cp.high": 2,
+        "priority_cp.low": 1,
+        "waiting_cp.awake": 2,
+        "waiting_cp.waiting": 1
+      },
+      "coverage_sha256": "270c2c69ace58c94eeb911f6b8c2f3639c56a518fe31ec596878748ad06d5edd",
+      "cycle_limit": 60000,
+      "cycles": 22774,
+      "data_requests": 3819,
+      "errors": [],
+      "events_sha256": "93c026540a03bf89f7aae9054fe4c1f0f8d14768d1fe0bcfa965c3462df6ee86",
+      "exit_code": 0,
+      "expected": "PASS",
+      "external_traps": [
+        18871,
+        21689
+      ],
+      "firmware": {
+        "case": "verify",
+        "command": "riscv64-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -Os -mno-relax -msmall-data-limit=0 -ffreestanding -fno-builtin -nostdlib -T ../../../firmware/ibex/link.ld -ffunction-sections -fdata-sections -Wl,--gc-sections -I../../../firmware/ibex/freertos -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/include -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions -DUART_TEST -DVERIFY_UART ../../../firmware/ibex/start.S ../../../firmware/ibex/freertos/vectors.S ../../../firmware/ibex/freertos/runtime.c ../../../firmware/ibex/freertos/uart.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/list.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/tasks.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/queue.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/port.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/portASM.S -o firmware.elf -lgcc",
+        "elf_sha256": "21892deaae968217339f12d5793897259e266336cdd7b1f6fb5c4f4419891b22",
+        "first_word": "00040117",
+        "image_sha256": "323bd19e352f35b4a77eaed1b0b4d72c898bc023b3846936322b5271d15819a0",
+        "kernel_revision": "0218bddf1ed7eee464ebfa432f73781d2030312d",
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "942a8c9bf2d890cd8a9ce5d16ff30cd4af34e1d5a3f92f4b6137b0fe479ad762",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "rtl/ibex/uart.sv": "dcb9ad46d41f7f3dbc155d33c01e9061b70d4e607d0e1fa4131fc79ead9c6e28",
+        "sim/ibex/soc_tb.sv": "705722a8fb77770d3f409d79a63049d4420d3532fa98aa5ea54c7f8dd3636e39",
+        "sim/ibex/uart_driver.svh": "6db1064f451e8e422b01ba87e27ca791b6e040fe1a1cbc74949ef848694eb9f2",
+        "sim/ibex/verification.svh": "b5f70a32c4dc2a2c65036f52a7737070dee66ed398ac72ee3560340672c139b8",
+        "tools/uvm_source.py": "bbec8af97e7455007c1cba8ea9d166a75e30f2f7df8847947f02fa633f96e83f"
+      },
+      "instruction_requests": 21555,
+      "last_event": "exit 22774 00000000 21555 3819",
+      "last_retired_pc": "0x100348",
+      "max_rss_bytes": 328499200,
+      "observed": "PASS",
+      "returncode": 0,
+      "rtl_revision": "404977691e8496126a607dba4398b91b5a770326",
+      "scoreboard": [
+        "score",
+        "3819",
+        "5",
+        "3",
+        "1",
+        "0",
+        "0",
+        "0"
+      ],
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "verify",
+      "uart_events": [
+        [
+          17908,
+          "uart_wait"
+        ],
+        [
+          18874,
+          "external_vector"
+        ],
+        [
+          18962,
+          "uart_handler"
+        ],
+        [
+          19463,
+          "uart_awake"
+        ],
+        [
+          20009,
+          "uart_recovered"
+        ],
+        [
+          20013,
+          "uart_wait_again"
+        ],
+        [
+          21692,
+          "external_vector"
+        ],
+        [
+          21780,
+          "uart_handler"
+        ],
+        [
+          22512,
+          "uart_awake_again"
+        ]
+      ],
+      "uart_irq": [
+        [
+          18870,
+          1
+        ],
+        [
+          18973,
+          0
+        ],
+        [
+          21688,
+          1
+        ],
+        [
+          21791,
+          0
+        ]
+      ],
+      "uart_overrun": [
+        [
+          19901,
+          1
+        ],
+        [
+          20002,
+          0
+        ]
+      ],
+      "uart_rx": [
+        [
+          18793,
+          80
+        ],
+        [
+          19743,
+          33
+        ],
+        [
+          19824,
+          35
+        ],
+        [
+          21611,
+          63
+        ]
+      ],
+      "uart_tx": [
+        [
+          19559,
+          79
+        ],
+        [
+          19645,
+          75
+        ],
+        [
+          19731,
+          10
+        ],
+        [
+          22608,
+          65
+        ],
+        [
+          22694,
+          10
+        ]
+      ],
+      "uvm_revision": "78c06547a2a0a29b3dc9dcafae62b75b2ff61544",
+      "verdict": "PASS",
+      "wall_seconds": 5.5854,
+      "console": ".UART_OK\n",
+      "initial_events": [
+        "SOC fetch 00100080",
+        "SOC word 00040117"
+      ]
+    },
+    {
+      "assertion_failures": {
+        "d_idle": 0,
+        "d_response": 1,
+        "i_idle": 0,
+        "i_response": 0
+      },
+      "command": "kirimasim --single-unit --top=soc_tb --state=4 --seed=0 --tier=vm --cache-dir=../cache --timescale=1ns/1ps +define+UVM_NO_DPI +define+SOC_VERIFY +incdir+../../uvm/78c06547a2a0a29b3dc9dcafae62b75b2ff61544/src ../../uvm/78c06547a2a0a29b3dc9dcafae62b75b2ff61544/src/uvm_pkg.sv --coverage=coverage.json --code-coverage=assertion --coverage-scope=soc_tb ../../../sim/ibex/soc_tb.sv ../../../rtl/ibex/soc_bus.sv ../../../rtl/ibex/uart.sv [pinned RTL] +cycles=60000 +uart_test +high=001001f8 +low=0010019c +recovered=001002c8 +drop_once",
+      "configuration": "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
+      "coverage_sha256": "7ded3ff42d6c3a45ed042d6c87c63844124cfeea0cdaccab01f1e9bcacac9a1a",
+      "cycle_limit": 60000,
+      "cycles": 12,
+      "errors": [],
+      "events_sha256": "8a0bdb9a2d88c427f22a4244748019bd23dede9ab2a1373e8a218508c8e475db",
+      "expected": "FAIL",
+      "firmware": {
+        "case": "drop",
+        "command": "riscv64-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -Os -mno-relax -msmall-data-limit=0 -ffreestanding -fno-builtin -nostdlib -T ../../../firmware/ibex/link.ld -ffunction-sections -fdata-sections -Wl,--gc-sections -I../../../firmware/ibex/freertos -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/include -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions -DUART_TEST -DVERIFY_UART ../../../firmware/ibex/start.S ../../../firmware/ibex/freertos/vectors.S ../../../firmware/ibex/freertos/runtime.c ../../../firmware/ibex/freertos/uart.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/list.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/tasks.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/queue.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/port.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/portASM.S -o firmware.elf -lgcc",
+        "elf_sha256": "8ece0eea9daa133a89b3b9ec85d884b5e3072e4ecec0239a665f9ffacb377c50",
+        "first_word": "00040117",
+        "image_sha256": "323bd19e352f35b4a77eaed1b0b4d72c898bc023b3846936322b5271d15819a0",
+        "kernel_revision": "0218bddf1ed7eee464ebfa432f73781d2030312d",
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "942a8c9bf2d890cd8a9ce5d16ff30cd4af34e1d5a3f92f4b6137b0fe479ad762",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "rtl/ibex/uart.sv": "dcb9ad46d41f7f3dbc155d33c01e9061b70d4e607d0e1fa4131fc79ead9c6e28",
+        "sim/ibex/soc_tb.sv": "705722a8fb77770d3f409d79a63049d4420d3532fa98aa5ea54c7f8dd3636e39",
+        "sim/ibex/uart_driver.svh": "6db1064f451e8e422b01ba87e27ca791b6e040fe1a1cbc74949ef848694eb9f2",
+        "sim/ibex/verification.svh": "b5f70a32c4dc2a2c65036f52a7737070dee66ed398ac72ee3560340672c139b8",
+        "tools/uvm_source.py": "bbec8af97e7455007c1cba8ea9d166a75e30f2f7df8847947f02fa633f96e83f"
+      },
+      "last_event": "missing_d 12",
+      "max_rss_bytes": 328482816,
+      "observed": "FAIL",
+      "returncode": 0,
+      "rtl_revision": "404977691e8496126a607dba4398b91b5a770326",
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "drop",
+      "uvm_revision": "78c06547a2a0a29b3dc9dcafae62b75b2ff61544",
+      "verdict": "PASS",
+      "wall_seconds": 1.3182,
+      "console": "",
+      "initial_events": [
+        "SOC fetch 00100080",
+        "SOC word 00040117"
+      ]
+    },
+    {
+      "assertion_failures": {
+        "d_idle": 1,
+        "d_response": 0,
+        "i_idle": 0,
+        "i_response": 0
+      },
+      "command": "kirimasim --single-unit --top=soc_tb --state=4 --seed=0 --tier=vm --cache-dir=../cache --timescale=1ns/1ps +define+UVM_NO_DPI +define+SOC_VERIFY +incdir+../../uvm/78c06547a2a0a29b3dc9dcafae62b75b2ff61544/src ../../uvm/78c06547a2a0a29b3dc9dcafae62b75b2ff61544/src/uvm_pkg.sv --coverage=coverage.json --code-coverage=assertion --coverage-scope=soc_tb ../../../sim/ibex/soc_tb.sv ../../../rtl/ibex/soc_bus.sv ../../../rtl/ibex/uart.sv [pinned RTL] +cycles=60000 +uart_test +high=001001f8 +low=0010019c +recovered=001002c8 +duplicate_once",
+      "configuration": "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
+      "coverage_sha256": "ed03b06b6cf4f3bf4b56882845eaecf97d49e9ec0564319a32ab7eeb83e57b2a",
+      "cycle_limit": 60000,
+      "cycles": 13,
+      "errors": [],
+      "events_sha256": "c469ce7519cddce585488d4418e869aa792c0bee7657cb387806e122e0cbbb59",
+      "expected": "FAIL",
+      "firmware": {
+        "case": "duplicate",
+        "command": "riscv64-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -Os -mno-relax -msmall-data-limit=0 -ffreestanding -fno-builtin -nostdlib -T ../../../firmware/ibex/link.ld -ffunction-sections -fdata-sections -Wl,--gc-sections -I../../../firmware/ibex/freertos -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/include -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions -DUART_TEST -DVERIFY_UART ../../../firmware/ibex/start.S ../../../firmware/ibex/freertos/vectors.S ../../../firmware/ibex/freertos/runtime.c ../../../firmware/ibex/freertos/uart.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/list.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/tasks.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/queue.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/port.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/portASM.S -o firmware.elf -lgcc",
+        "elf_sha256": "e3cef72b094799c8ce1c81384fc12a85c8e18fa7bfd963619257972cbd1519ef",
+        "first_word": "00040117",
+        "image_sha256": "323bd19e352f35b4a77eaed1b0b4d72c898bc023b3846936322b5271d15819a0",
+        "kernel_revision": "0218bddf1ed7eee464ebfa432f73781d2030312d",
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "942a8c9bf2d890cd8a9ce5d16ff30cd4af34e1d5a3f92f4b6137b0fe479ad762",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "rtl/ibex/uart.sv": "dcb9ad46d41f7f3dbc155d33c01e9061b70d4e607d0e1fa4131fc79ead9c6e28",
+        "sim/ibex/soc_tb.sv": "705722a8fb77770d3f409d79a63049d4420d3532fa98aa5ea54c7f8dd3636e39",
+        "sim/ibex/uart_driver.svh": "6db1064f451e8e422b01ba87e27ca791b6e040fe1a1cbc74949ef848694eb9f2",
+        "sim/ibex/verification.svh": "b5f70a32c4dc2a2c65036f52a7737070dee66ed398ac72ee3560340672c139b8",
+        "tools/uvm_source.py": "bbec8af97e7455007c1cba8ea9d166a75e30f2f7df8847947f02fa633f96e83f"
+      },
+      "last_event": "extra_d 13",
+      "max_rss_bytes": 328581120,
+      "observed": "FAIL",
+      "returncode": 0,
+      "rtl_revision": "404977691e8496126a607dba4398b91b5a770326",
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "duplicate",
+      "uvm_revision": "78c06547a2a0a29b3dc9dcafae62b75b2ff61544",
+      "verdict": "PASS",
+      "wall_seconds": 1.3718,
+      "console": "",
+      "initial_events": [
+        "SOC fetch 00100080",
+        "SOC word 00040117"
+      ]
+    }
+  ]
+}

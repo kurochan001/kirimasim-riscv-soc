@@ -232,3 +232,48 @@ tx 40 0a""".splitlines()]
         self.assertFalse(errors(log))
         for i in range(len(log)):
             self.assertTrue(errors(log[:i] + log[i+1:]), log[i])
+
+
+class VerificationChecks(unittest.TestCase):
+    def test_expected_data_violation(self):
+        from ibex_check import verification
+        run = {"test": "drop", "host_timeout": False, "returncode": 0, "cycle_limit": 100,
+               "firmware": {"first_word": "00040117"}}
+        drop = """SOC fetch 00100080
+SOC word 00040117
+SOC retire 4 00100080 3
+VERIFY inject 12 1 0
+SOC fault 12 i=1/1 d=0/1 errors=00
+VERIFY missing_d 12
+"""
+        duplicate = drop.replace("1 0\n", "0 1\n").replace("d=0/1", "d=1/0").replace("missing_d", "extra_d")
+        for case, text, index in (("drop", drop, 2), ("duplicate", duplicate, 3)):
+            record = run | {"test": case}
+            result, _ = evaluate(record, text)
+            self.assertEqual(result["verdict"], "PASS")
+            points = [{"kind": "assertion", "instance": "soc_tb", "source": [1, n, 1],
+                       "arm": arm, "count": (int(n == index) if arm == "failure" else 12)}
+                      for n in range(4) for arm in ("failure", "attempt")]
+            verification(case, result, text, {"code": {"points": points}})
+            self.assertEqual(result["verdict"], "PASS")
+            points[index * 2]["count"] = 0
+            verification(case, result, text, {"code": {"points": points}})
+            self.assertEqual(result["verdict"], "FAIL")
+            for bad in (text.replace("fault 12", "fault 11"), text.replace("errors=00", "errors=01"),
+                        text.replace("VERIFY inject", "other"), text + "SOC exit 14 0 1 1\n",
+                        text.replace("VERIFY ", "bad ", 2), drop if case == "duplicate" else duplicate):
+                self.assertEqual(evaluate(record, bad)[0]["verdict"], "FAIL")
+            self.assertEqual(evaluate(record | {"host_timeout": True}, text)[0]["verdict"], "FAIL")
+
+    def test_uvm_lock_rejects_download_and_cache_corruption(self):
+        import uvm_source
+        with TemporaryDirectory() as temp, patch.object(uvm_source, "UVM", Path(temp)), \
+                patch.object(uvm_source, "urlopen") as fetch:
+            fetch.return_value.__enter__.return_value.read.return_value = b"bad archive"
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                uvm_source.prepare(True)
+            archive = Path(temp) / "uvm.tar.gz"
+            self.assertFalse(archive.exists())
+            archive.write_bytes(b"bad cache")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                uvm_source.prepare(False)

@@ -18,7 +18,12 @@ module soc_tb;
     reg mask_timer;
     reg [31:0] progress_addr;
     wire irq_to_core = timer_irq && !mask_timer;
+`ifdef SOC_VERIFY
+    `include "verification.svh"
+    soc_bus bus (.d_valid(bus_d_valid), .*);
+`else
     soc_bus bus (.*);
+`endif
 
     ibex_core #(
         .RV32M(0), .PMPEnable(1'b0), .ICache(1'b0), .BranchPredictor(1'b0),
@@ -59,6 +64,10 @@ module soc_tb;
                 (stopped && (i_gnt !== 0 || d_gnt !== 0))) begin
                 $display("SOC fault %0d i=%b/%b d=%b/%b errors=%b%b", cycles,
                          i_valid, prev_i, d_valid, prev_d, i_err, d_err);
+`ifdef SOC_VERIFY
+                // Let the concurrent assertion action block report the same edge.
+                #1;
+`endif
                 $finish;
             end
             prev_i <= i_req && i_gnt;
@@ -92,6 +101,10 @@ module soc_tb;
                 $display("SOC trap %0d %h", cycles, core.exc_cause);
             if (stopped) begin
                 $display("SOC exit %0d %h %0d %0d", cycles, exit_code, i_count, d_count);
+`ifdef SOC_VERIFY
+                #1;
+                report_verification();
+`endif
                 $finish;
             end else if (cycles >= limit) begin
                 $display("SOC limit %0d", cycles);
