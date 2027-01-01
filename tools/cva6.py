@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tomllib
 
+import axi_check
 import rv64
 from sim_common import ROOT, digest, hashes, load, pinned_files, relative, run_sim, save, version
 
@@ -99,15 +100,21 @@ def run(work, args):
     tb = SIM / (top + ".sv")
     inputs = [PIN, tb, DESIGN / "build.json"]
     markers = None
-    if work.name == "hello64":
+    if work.name in ("burst", "memory"):
+        inputs.append(SIM / "axi_ram.svh")
+    if work.name != "fetch":
+        inputs.append(SIM / "config.svh")
+    if work.name in rv64.ISA:
+        source = rv64.FIRMWARE / (work.name + ".S")
         fw = load(work / "build.json")
         if (fw["image_sha256"] != digest(work / "ram.hex") or
                 fw["elf_sha256"] != digest(work / "firmware.elf") or
-                fw["source_sha256"] != hashes([rv64.SOURCE])):
+                fw["source_sha256"] != hashes([source])):
             raise ValueError("stale RV64 firmware")
-        inputs.extend([SIM / "core.svh", work / "build.json", work / "ram.hex", rv64.SOURCE])
+        inputs.extend([SIM / "core.svh", work / "build.json", work / "ram.hex", source])
         (work / rv64.TRACE).unlink(missing_ok=True)
-        markers = dict.fromkeys(["init", "loaded", "release", "exit"], 0)
+        if work.name == "hello64":
+            markers = dict.fromkeys(["init", "loaded", "release", "exit"], 0)
     exe = shutil.which(args.sim)
     if not exe:
         raise ValueError("set KIRIMASIM to the kirimasim executable")
@@ -120,21 +127,26 @@ def run(work, args):
               "simulator": version(exe), "command": ["kirimasim", *cmd[1:]], "seed": args.seed,
               "inputs": hashes(inputs)}
     record.update(run_sim(cmd, work, args.wall_limit, markers))
-    if markers is not None:
+    if work.name in rv64.ISA:
         trace = work / rv64.TRACE
         record.update(firmware=fw, timing_ns=markers,
                       commit_sha256=digest(trace) if trace.exists() else None)
+    if work.name == "burst":
+        record["configuration"] = "AXI RAM unit, 64-bit, fpga_linux_cv64a6 channel types"
     record["events_sha256"] = digest(work / "events.log")
     save(work / "run.json", record)
 
 
-def evaluate(record, text, trace=""):
+def evaluate(record, text, trace="", image=""):
     errors = []
     events = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
     if record["host_timeout"] or record["returncode"]:
         errors.append("simulation failed or timed out")
-    if record.get("test") == "hello64":
-        result = rv64.evaluate(events, trace, record["timing_ns"])
+    if record.get("test") in ("hello64", "burst", "memory"):
+        if record["test"] == "hello64":
+            result = rv64.evaluate(events, trace, record["timing_ns"])
+        else:
+            result = axi_check.evaluate(record["test"], text, trace, image)
         result["errors"].extend(errors)
         result["verdict"] = "FAIL" if result["errors"] else "PASS"
         result["last_event"] = " ".join(events[-1]) if events else "start"
@@ -164,7 +176,9 @@ def check(work):
     trace = work / rv64.TRACE
     if record.get("commit_sha256") and record["commit_sha256"] != digest(trace):
         raise ValueError("commit trace changed since simulation")
-    result = evaluate(record, events.read_text(), trace.read_text() if record.get("commit_sha256") else "")
+    image = (work / "ram.hex").read_text() if work.name == "memory" else ""
+    result = evaluate(record, events.read_text(), trace.read_text() if record.get("commit_sha256") else "", image)
+    result.update(expected="PASS", observed="TIMEOUT" if record["host_timeout"] else result["verdict"])
     save(work / "result.json", {**record, **result})
     print(f"{record['test']}: {result['verdict']} ({result['last_event']})")
     if result["errors"]:
@@ -175,7 +189,7 @@ def check(work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("fetch", "build", "run", "check", "all"))
-    parser.add_argument("--case", choices=("fetch", "hello64"), default="fetch")
+    parser.add_argument("--case", choices=("fetch", "burst", *rv64.ISA), default="fetch")
     parser.add_argument("--cc", default=os.getenv("RISCV_CC") or
                         ("riscv64-elf-gcc" if shutil.which("riscv64-elf-gcc") else "riscv64-unknown-elf-gcc"))
     parser.add_argument("--sim", default=os.getenv("KIRIMASIM", "kirimasim"))
@@ -190,7 +204,7 @@ def main():
         sources(True)
     if args.action in ("build", "all"):
         prepare()
-        if args.case == "hello64":
+        if args.case in rv64.ISA:
             rv64.build(work, args.cc)
     if args.action in ("run", "all"):
         run(work, args)

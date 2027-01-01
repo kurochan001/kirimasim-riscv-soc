@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""Firmware and observations for the fixed RV64 smoke test."""
+"""Firmware layout and observations for the single-hart RV64 tests."""
 
 import struct
 import subprocess
@@ -9,7 +9,8 @@ from sim_common import ROOT, digest, hashes, relative, save, version
 
 BASE = 0x80000000
 SIZE = 65536
-SOURCE = ROOT / "firmware/cva6/hello64.S"
+FIRMWARE = ROOT / "firmware/cva6"
+ISA = {"hello64": "rv64i", "memory": "rv64ia"}
 TRACE = "trace_hart_0_commit.log"
 
 
@@ -47,14 +48,15 @@ def ram_image(elf):
     if (va != BASE or pa != BASE or not flags & 1 or not 4 <= length <= span <= SIZE
             or pos + length > len(elf)):
         raise ValueError("invalid RV64 memory layout")
-    data = place_images([("hello64", pa, elf[pos:pos + length], span)])
+    data = place_images([("firmware", pa, elf[pos:pos + length], span)])
     return "".join(f"{w:016x}\n" for w, in struct.iter_unpack("<Q", data))
 
 
 def build(work, cc):
     work.mkdir(parents=True, exist_ok=True)
-    cmd = [cc, "-march=rv64i", "-mabi=lp64", "-mno-relax", "-nostdlib",
-           "-Wl,-n,-Ttext=0x80000000", relative(SOURCE, work), "-o", "firmware.elf"]
+    source = FIRMWARE / (work.name + ".S")
+    cmd = [cc, "-march=" + ISA[work.name], "-mabi=lp64", "-mno-relax", "-nostdlib",
+           "-Wl,-n,-Ttext=0x80000000", relative(source, work), "-o", "firmware.elf"]
     start = time.monotonic()
     subprocess.run(cmd, cwd=work, check=True)
     elf = work / "firmware.elf"
@@ -62,7 +64,7 @@ def build(work, cc):
     image.write_text(ram_image(elf.read_bytes()))
     seconds = time.monotonic() - start
     save(work / "build.json", {
-        "command": cmd, "toolchain": version(cc), "source_sha256": hashes([SOURCE]),
+        "command": cmd, "toolchain": version(cc), "source_sha256": hashes([source]),
         "elf_sha256": digest(elf), "image_sha256": digest(image), "build_seconds": round(seconds, 6),
     })
 

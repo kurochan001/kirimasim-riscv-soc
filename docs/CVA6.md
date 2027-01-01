@@ -41,8 +41,24 @@ The [firmware](../firmware/cva6/hello64.S) uses shifts and additions to carry ac
 
 Host timing uses a monotonic clock at flushed stdout markers around RAM loading, reset release and exit. Startup includes RTL preparation by the simulator. The JSON separates firmware build, startup, RAM loading, reset and execution. Pipe and scheduling latency affect the measurements. The median was 179.31 cycles/s on an Apple M5 Max with native compilation running concurrently. Use the same image and interval for M7a-7. This interval is too short to project an OS boot time.
 
-## M7a-3 memory checks in progress
+## M7a-3 memory and AXI checks
 
 The [host tests](../tests/test_cva6.py) exercise the [image placement helper](../tools/rv64.py) with adjacent regions, out-of-range data and overlaps including zero-filled tails. The fixed test still loads one executable segment into 64 KiB. On startup it checks the actual array size and the upstream configuration functions for execution and caching at the first and last RAM byte and at the two diagnostic register addresses. [The probe passed](results/cva6-memory.json) with the same payload and retirement trace as M7a-2. This checks the configured attributes at those addresses. It does not establish cache behavior or suppression of speculative MMIO reads.
 
-The AXI work still needs independent burst and write-strobe checks, LR/SC success and failure, and AMO return values and memory updates. The upstream cache patch is now applied outside parent Git worktree discovery. The runner verifies the resulting contents of all 11 patched RTL files to catch skipped hunks even when Git exits successfully.
+The upstream cache patch is now applied outside parent Git worktree discovery. The runner verifies the resulting contents of all 11 patched RTL files to catch skipped hunks even when Git exits successfully.
+
+Run `make m7a-3`, or run both cases separately. Each accepts `fetch`, `build`, `run` and `check` in place of `all`. Use an RV64IA-capable GCC for the CPU case.
+
+```sh
+python3 tools/cva6.py all --case burst
+python3 tools/cva6.py all --case memory
+```
+
+The [test endpoint](../sim/cva6/axi_ram.svh) accepts one aligned INCR address transaction at a time and buffers one write beat independently. The [host reference](../tools/axi_check.py) reconstructs addresses and updates bytes from accepted transfers. It compares IDs, last flags, responses and RAM contents. It also checks the CPU's load and atomic results in the retirement log. The [RISC-V A extension, Zalrsc and Zaamo](https://docs.riscv.org/reference/isa/unpriv/a-st-ext.html) defines the SC status and the old value returned by AMOs. The [HPDcache adapter](https://github.com/openhwgroup/cv-hpdcache/blob/84793b6b6729e889f042b9f96d8a3df907843029/rtl/src/utils/hpdcache_mem_to_axi_write.sv#L68-L104) selects exclusive writes and AXI atomic operations.
+
+[Results on 2027-01-01](results/cva6-m7a-3.json) used kirimasim 0.7.5, VM and four states. Seeds 0 and 73 gave identical events in each case.
+
+- The [standalone test](../sim/cva6/burst_tb.sv) sent two four-beat writes with opposite address and data arrival orders, each followed by a four-beat read at the top of RAM. The second write used strobes `aa`, `81`, `00` and `3c`. Read and write responses held stable for a total of 20 and 6 stalled cycles respectively. The test finished at cycle 66.
+- The [CPU program](../firmware/cva6/memory.S) modified byte, halfword and word lanes to obtain `0xdeadbeefbbccaa88`. The first SC returned 0 and stored `0x1ffffffff`. The bench revoked the second LR reservation. SC returned 1 and RAM retained its value. `amoadd.d` returned `0x1ffffffff` and stored `0x200000001`. `amoswap.d` returned that sum and restored the original mixed value. Exit code 0 arrived at cycle 607 after 70 retired instructions.
+
+The endpoint models a single reservation, 64-bit atomic add and swap, and the transactions above. Other AMOs and multi-hart coherence remain untested. The upstream instruction tracer warned about an empty store address queue. We used the AXI handshakes and direct RAM snapshots for addresses and data, and the commit log for register results. Five property attempts were still pending at exit.

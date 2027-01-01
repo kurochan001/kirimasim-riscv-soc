@@ -1,0 +1,203 @@
+{
+  "date": "2027-01-01",
+  "host": "macOS 27.3 arm64",
+  "reproduce": "make m7a-3",
+  "runs": [
+    {
+      "amo_returns": [],
+      "command": [
+        "kirimasim",
+        "--single-unit",
+        "--top=burst_tb",
+        "--timescale=1ns/1ps",
+        "+define+SYNTHESIS",
+        "--state=4",
+        "--seed=0",
+        "--tier=vm",
+        "--cache-dir=../cache",
+        "-f",
+        "../design/rtl.f",
+        "../../../sim/cva6/burst_tb.sv"
+      ],
+      "configuration": "AXI RAM unit, 64-bit, fpga_linux_cv64a6 channel types",
+      "cycles": 66,
+      "errors": [],
+      "events_sha256": "3ee0a74edf7650163e98fc32c3bc6af2b63d99b4128a2a78936e40aa5519f758",
+      "expected": "PASS",
+      "host_timeout": false,
+      "inputs": {
+        "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+        "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+        "sim/cva6/axi_ram.svh": "4b5e2c27d93617d322a28d52a692b546da16dd81fbe2b2582c4d3d5044b4ba96",
+        "sim/cva6/burst_tb.sv": "a93531a09d5809123c33b9005b2824ab7eb47818d024c76c7309e1b315c78bd0",
+        "sim/cva6/config.svh": "95998c68160ddedab71025468c111a71aaa419b7af4b370afe2414e547a2b3ff"
+      },
+      "last_event": "burst 66",
+      "max_rss_bytes": 78233600,
+      "observed": "PASS",
+      "ram_snapshots": [
+        "0x1020304050607080",
+        "0xff20ff40ff60ff80"
+      ],
+      "read_beats": 8,
+      "read_stalls": 20,
+      "reservation_losses": 0,
+      "returncode": 0,
+      "revisions": {
+        "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+        "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+        "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+        "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+      },
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "strobes": [
+        255,
+        255,
+        255,
+        255,
+        170,
+        129,
+        0,
+        60
+      ],
+      "test": "burst",
+      "verdict": "PASS",
+      "wall_seconds": 0.1597,
+      "write_beats": 8,
+      "write_response_stalls": 6,
+      "repeat": {
+        "cycles": 66,
+        "events_sha256": "3ee0a74edf7650163e98fc32c3bc6af2b63d99b4128a2a78936e40aa5519f758",
+        "seed": 73,
+        "verdict": "PASS"
+      }
+    },
+    {
+      "amo_returns": [
+        [
+          32,
+          8589934591
+        ],
+        [
+          48,
+          8589934593
+        ]
+      ],
+      "command": [
+        "kirimasim",
+        "--single-unit",
+        "--top=memory_tb",
+        "--timescale=1ns/1ps",
+        "+define+SYNTHESIS",
+        "--state=4",
+        "--seed=0",
+        "--tier=vm",
+        "--cache-dir=../cache",
+        "-f",
+        "../design/rtl.f",
+        "../../../sim/cva6/memory_tb.sv"
+      ],
+      "commit_sha256": "0b6d36b3f6659138d1550af7e52244e44fb3823ab111079e3305ad50de7385dc",
+      "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
+      "cycles": 607,
+      "errors": [],
+      "events_sha256": "d487f5f2979caac15f7aebdbb807b31cc6b04202d9386b3bb013818f25a99cc7",
+      "expected": "PASS",
+      "firmware": {
+        "build_seconds": 0.036743,
+        "command": [
+          "riscv64-elf-gcc",
+          "-march=rv64ia",
+          "-mabi=lp64",
+          "-mno-relax",
+          "-nostdlib",
+          "-Wl,-n,-Ttext=0x80000000",
+          "../../../firmware/cva6/memory.S",
+          "-o",
+          "firmware.elf"
+        ],
+        "elf_sha256": "a58913c4edce4c33375f55bbb32cb42aeae8e6e329dc7f465536459ef0009cf2",
+        "image_sha256": "4adb40cc6034d10c92b839f2e0600671fb212bc9182c081ab5ee6a51c41668ea",
+        "source_sha256": {
+          "firmware/cva6/memory.S": "336f1a7ad9ef33d72df31313670c389968e31145540ef52624d6dda0eb2e820d"
+        },
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+        "build/cva6/memory/build.json": "5e89de5059b6200d2275a2d7c3e709cfec1a6c61e69d5384204073a0658c5183",
+        "build/cva6/memory/ram.hex": "4adb40cc6034d10c92b839f2e0600671fb212bc9182c081ab5ee6a51c41668ea",
+        "firmware/cva6/memory.S": "336f1a7ad9ef33d72df31313670c389968e31145540ef52624d6dda0eb2e820d",
+        "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+        "sim/cva6/axi_ram.svh": "4b5e2c27d93617d322a28d52a692b546da16dd81fbe2b2582c4d3d5044b4ba96",
+        "sim/cva6/config.svh": "95998c68160ddedab71025468c111a71aaa419b7af4b370afe2414e547a2b3ff",
+        "sim/cva6/core.svh": "106fa1cb3b8e01f5b4b16ef58434359c2b914ee67ea445e8d5b1d48c16c56357",
+        "sim/cva6/memory_tb.sv": "6bb889df99db6e2eb7172f8e16b5b68fe4c137c3930b79645f9e2ccbfbb12560"
+      },
+      "last_event": "exit 607 0000000000000000",
+      "last_retired_pc": "0x80000118",
+      "loads": [
+        "0xdeadbeefbbccaa88",
+        "0x1ffffffff",
+        "0x1ffffffff",
+        "0x200000001",
+        "0xdeadbeefbbccaa88"
+      ],
+      "max_rss_bytes": 382468096,
+      "observed": "PASS",
+      "ram_snapshots": [
+        "0x1122334455667788",
+        "0x112233445566aa88",
+        "0x11223344bbccaa88",
+        "0xdeadbeefbbccaa88",
+        "0x1ffffffff",
+        "0x1ffffffff",
+        "0x200000001",
+        "0xdeadbeefbbccaa88"
+      ],
+      "read_beats": 44,
+      "read_stalls": 0,
+      "reservation_losses": 1,
+      "retired": 70,
+      "returncode": 0,
+      "revisions": {
+        "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+        "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+        "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+        "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+      },
+      "sc_results": [
+        0,
+        1
+      ],
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "strobes": [
+        255,
+        2,
+        12,
+        240,
+        255,
+        255,
+        255,
+        255,
+        255
+      ],
+      "test": "memory",
+      "timing_ns": null,
+      "verdict": "PASS",
+      "wall_seconds": 1.7299,
+      "write_beats": 9,
+      "write_response_stalls": 0,
+      "repeat": {
+        "commit_sha256": "0b6d36b3f6659138d1550af7e52244e44fb3823ab111079e3305ad50de7385dc",
+        "cycles": 607,
+        "events_sha256": "d487f5f2979caac15f7aebdbb807b31cc6b04202d9386b3bb013818f25a99cc7",
+        "seed": 73,
+        "verdict": "PASS"
+      }
+    }
+  ]
+}
