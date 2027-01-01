@@ -27,7 +27,9 @@ PIN = ROOT / "rtl/ibex/sources.toml"
 SOURCES = tomllib.loads(PIN.read_text())
 RTL = BUILD / "rtl" / SOURCES["revision"]
 BASE, ENTRY, SIZE = 0x100000, 0x100080, 256 * 1024
-FLAGS = {"hello": [], "nonzero": ["-DNONZERO"], "spin": ["-DSPIN"]}
+FLAGS = {"hello": [], "nonzero": ["-DNONZERO"], "spin": ["-DSPIN"], "timer": []}
+SUITES = {"m0": ("bus", "hello", "nonzero", "spin"), "m1": ("timer_bus", "timer")}
+UNITS = {"bus": "bus_tb", "timer_bus": "timer_tb"}
 
 
 def digest(path):
@@ -108,16 +110,20 @@ def ram_image(elf, symbols):
 def build(case, cc):
     work = BUILD / case
     work.mkdir(parents=True, exist_ok=True)
-    inputs = [FW / name for name in ("link.ld", "start.S", "m0.c")]
-    linker, start, main = [relative(x, work) for x in inputs]
-    cmd = [cc, "-march=rv32i", "-mabi=ilp32", "-Os", "-mno-relax", "-msmall-data-limit=0",
+    extra = ["vectors.S", "m1.c"] if case == "timer" else ["m0.c"]
+    inputs = [FW / name for name in ("link.ld", "start.S", *extra)]
+    linker, *files = [relative(x, work) for x in inputs]
+    isa = "rv32i_zicsr" if case == "timer" else "rv32i"
+    cmd = [cc, f"-march={isa}", "-mabi=ilp32", "-Os", "-mno-relax", "-msmall-data-limit=0",
            "-ffreestanding", "-fno-builtin", "-nostdlib", "-T", linker,
-           *FLAGS[case], start, main, "-o", "firmware.elf"]
+           *FLAGS[case], *files, "-o", "firmware.elf"]
     subprocess.run(cmd, cwd=work, check=True)
     nm = subprocess.check_output([cc, "-print-prog-name=nm"], text=True).strip()
     lines = subprocess.check_output([nm, "--defined-only", "firmware.elf"], cwd=work,
                                     text=True).splitlines()
     symbols = {name: int(address, 16) for address, _, name in (s.split() for s in lines)}
+    if case == "timer" and (symbols["vectors"] != BASE or symbols["timer_vector"] != BASE + 28):
+        raise ValueError("incorrect Ibex vector layout")
     elf = work / "firmware.elf"
     image = work / "ram.hex"
     image.write_text(ram_image(elf.read_bytes(), symbols))
@@ -164,13 +170,13 @@ def run(case, args, rtl):
     work.mkdir(parents=True, exist_ok=True)
     for name in ("result.json", "run.json", "console.log"):
         (work / name).unlink(missing_ok=True)
-    unit = case == "bus"
+    unit = case in UNITS
     firmware = None if unit else load(work / "build.json")
     if firmware and (firmware["case"] != case or firmware["image_sha256"] != digest(work / "ram.hex")
                      or firmware["elf_sha256"] != digest(work / "firmware.elf")
                      or firmware["source_sha256"] != hashes(ROOT / p for p in firmware["source_sha256"])):
         raise ValueError(f"{case}: stale firmware, rebuild it")
-    top = "bus_tb" if unit else "soc_tb"
+    top = UNITS.get(case, "soc_tb")
     files = [SIM / (top + ".sv"), BUS]
     exe = shutil.which(args.sim)
     if not exe:
@@ -198,7 +204,7 @@ def check(case):
         raise ValueError(f"{case}: mismatched event log")
     if record["inputs"] != hashes(ROOT / p for p in record["inputs"]):
         raise ValueError(f"{case}: design changed since simulation")
-    if case != "bus" and (record["firmware"] != load(work / "build.json") or
+    if case not in UNITS and (record["firmware"] != load(work / "build.json") or
                           record["firmware"]["image_sha256"] != digest(work / "ram.hex")):
         raise ValueError(f"{case}: image changed since simulation")
     result, console = evaluate(record, events.read_text())
@@ -216,7 +222,9 @@ def check(case):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("fetch", "build", "run", "check", "all"))
-    parser.add_argument("--case", choices=CASES)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--case", choices=CASES)
+    group.add_argument("--suite", choices=SUITES, default="m0")
     parser.add_argument("--source", type=Path, default=os.getenv("IBEX_SOURCE"))
     parser.add_argument("--cc", default=os.getenv("RISCV_CC") or
                         ("riscv64-elf-gcc" if shutil.which("riscv64-elf-gcc") else "riscv64-unknown-elf-gcc"))
@@ -228,15 +236,15 @@ def main():
     args = parser.parse_args()
     if not 0 < args.cycles < 2**32 or args.wall_limit <= 0:
         parser.error("invalid cycle or wall limit")
-    cases = [args.case] if args.case else list(CASES)
-    if args.action in ("fetch", "all", "run") and (args.action == "fetch" or cases != ["bus"]):
+    cases = [args.case] if args.case else SUITES[args.suite]
+    if args.action == "fetch" or (args.action in ("all", "run") and any(c not in UNITS for c in cases)):
         rtl = sources(args.action != "run", args.source)
         print(f"verified {len(rtl)} files at {SOURCES['revision']}")
     else:
         rtl = []
     if args.action in ("build", "all"):
         for case in cases:
-            if case != "bus":
+            if case not in UNITS:
                 build(case, args.cc)
     if args.action in ("run", "all"):
         for case in cases:

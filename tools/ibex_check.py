@@ -1,7 +1,44 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Evaluate Ibex observations without invoking a simulator or compiler."""
 
-CASES = {"bus": "PASS", "hello": "PASS", "nonzero": "FAIL", "spin": "TIMEOUT"}
+CASES = {"bus": "PASS", "hello": "PASS", "nonzero": "FAIL", "spin": "TIMEOUT",
+         "timer_bus": "PASS", "timer": "PASS"}
+
+
+def check_timer(log, symbols, retired, result):
+    """Check the order of observed traps, vector entries, IRQ edges and returns."""
+    errors = result["errors"]
+    traps = [(int(c), int(cause, 16)) for tag, c, cause in
+             (row for row in log if row[0] == "trap")]
+    returns = [int(row[1]) for row in log if row[0] == "mret"]
+    edges = [(int(row[1]), int(row[2]), int(row[3], 16), int(row[4], 16))
+             for row in log if row[0] == "irq"]
+    reads = [int(row[2], 16) for row in log if row[0] == "time"]
+    unmask = [cycle for cycle, pc, _ in retired if pc == symbols["unmask"]]
+    result.update(traps=traps, mret_cycles=returns, irq_edges=edges, unmask_cycles=unmask)
+    if len(reads) < 6 or [reads[i] for i in (0, 2, 3, 5)] != [0, 1, 1, 1]:
+        errors.append("missing rollover or atomic retry")
+    if [cause for _, cause in traps] != [11, 39, 39, 39] or len(returns) != 4:
+        errors.append("expected one ecall, three timer traps and four returns")
+        return
+    if [level for _, level, _, _ in edges] != [1, 0] * 3 or len(unmask) != 1:
+        errors.append("missing or spurious timer edges or unmask")
+        return
+    if not returns[0] < edges[0][0] < unmask[0] < traps[1][0]:
+        errors.append("interrupt not held pending while masked")
+    for i, ((trap, _), ret) in enumerate(zip(traps, returns)):
+        before_return = [pc for cycle, pc, _ in retired if trap < cycle < ret]
+        next_trap = traps[i+1][0] if i < 3 else result["cycles"]
+        resumed = [pc for cycle, pc, _ in retired if ret < cycle < next_trap]
+        if not before_return or before_return[0] != (0x10001c if i else 0x100000):
+            errors.append("incorrect trap vector")
+        if not resumed or (i == 0 and resumed[0] != symbols["after_ecall"]):
+            errors.append("missing or incorrect return")
+        if i:
+            rise, fall = edges[2*i-2:2*i]
+            if not (returns[i-1] < rise[0] <= trap < fall[0] < ret and
+                    rise[2] >= rise[3] and fall[2] < fall[3]):
+                errors.append("timer comparison or interrupt service order")
 
 
 def evaluate(run, text):
@@ -19,8 +56,8 @@ def evaluate(run, text):
         errors.append("host timeout")
     elif run["returncode"] != 0:
         errors.append("simulator failed")
-    if case == "bus":
-        if log != [["bus", "PASS"]]:
+    if case in ("bus", "timer_bus"):
+        if log != [[case, "PASS"]]:
             errors.append("missing bus test completion")
         if not errors:
             result.update(verdict="PASS", observed="PASS")
@@ -44,6 +81,8 @@ def evaluate(run, text):
                     exits.append((int(cycle), int(data, 16), we, int(be, 16)))
             elif tag in ("exit", "limit"):
                 terminal.append([tag, *args])
+            elif case == "timer" and tag in ("time", "irq", "trap", "mret"):
+                continue
             elif tag not in ("fetch", "word"):
                 errors.append(f"unexpected event: {tag}")
         if [item for item in log if item[0] in ("fetch", "word")] != [
@@ -53,9 +92,10 @@ def evaluate(run, text):
             errors.append("reset retirement or privilege mode")
         if any(b[0] <= a[0] for a, b in zip(retired, retired[1:])):
             errors.append("invalid retirement order")
-        result["ram_ok"] = any(pc == symbols["ram_ok"] for _, pc, _ in retired)
-        if not result["ram_ok"]:
-            errors.append("RAM self-test did not complete")
+        if case != "timer":
+            result["ram_ok"] = any(pc == symbols["ram_ok"] for _, pc, _ in retired)
+            if not result["ram_ok"]:
+                errors.append("RAM self-test did not complete")
         if retired:
             result["last_retired_pc"] = hex(retired[-1][1])
         if len(terminal) != 1 or terminal[0] != log[-1]:
@@ -71,8 +111,10 @@ def evaluate(run, text):
                 result.update(exit_code=code, instruction_requests=int(i_count), data_requests=int(d_count))
                 if min(int(i_count), int(d_count)) < 1 or exits != [(cycles - 1, code, "1", 15)]:
                     errors.append("missing exit store or response")
-                if code != {"hello": 0, "nonzero": 7}.get(case):
+                if code != {"hello": 0, "nonzero": 7, "timer": 0}.get(case):
                     errors.append("unexpected exit code")
+                if case == "timer":
+                    check_timer(log, symbols, retired, result)
                 if not errors:
                     result["observed"] = "PASS" if code == 0 else "FAIL"
             else:
@@ -84,7 +126,7 @@ def evaluate(run, text):
                 if (len(retired) < 2 or any(pc != spin or cycle < cycles - 16 or cycle > cycles
                                            for cycle, pc, _ in retired[-2:])):
                     errors.append("no recent progress in the spin loop")
-        if console != (b"HELLO\n" if case == "hello" else b""):
+        if console != {"hello": b"HELLO\n", "timer": b"TIMER_OK\n"}.get(case, b""):
             errors.append("console mismatch")
     except (IndexError, ValueError, KeyError) as exc:
         errors.append(f"malformed trace: {exc}")

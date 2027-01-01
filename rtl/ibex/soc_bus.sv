@@ -13,10 +13,17 @@ module soc_bus (
     output reg stopped,
     output reg [31:0] exit_code,
     output wire putchar,
+    output wire timer_irq,
     output reg [31:0] cycles
 );
     localparam [31:0] BASE = 32'h00100000, LIMIT = 32'h00140000;
     localparam [31:0] CONSOLE = 32'h20000, EXIT = 32'h20004;
+    localparam [31:0] TIME_LO = 32'h20010, TIME_HI = 32'h20014;
+    localparam [31:0] CMP_LO = 32'h20018, CMP_HI = 32'h2001c;
+    reg [63:0] mtime, mtimecmp;
+    assign timer_irq = mtime >= mtimecmp;
+    wire set_time = d_req && d_gnt && d_we && d_be == 4'hf &&
+                    (d_addr == TIME_LO || d_addr == TIME_HI);
     reg [31:0] ram [0:65535];
     wire i_ram = i_addr >= BASE && i_addr < LIMIT && i_addr[1:0] == 0;
     wire d_ram = d_addr >= BASE && d_addr < LIMIT && d_addr[1:0] == 0;
@@ -32,10 +39,14 @@ module soc_bus (
             i_err <= 0;
             d_err <= 0;
             cycles <= 0;
+            mtime <= 0;
+            mtimecmp <= 64'hffffffffffffffff;
             stopped <= 0;
             exit_code <= 0;
         end else begin
             cycles <= cycles + 1;
+            // A full-word write to either half replaces the increment on that edge.
+            if (!set_time) mtime <= mtime + 1;
             i_valid <= i_req && i_gnt;
             d_valid <= d_req && d_gnt;
             i_err <= 0;
@@ -54,6 +65,15 @@ module soc_bus (
                 end else if (d_we) begin
                     case (d_addr)
                         CONSOLE: d_err <= !d_be[0];
+                        TIME_LO, TIME_HI, CMP_LO, CMP_HI: begin
+                            if (d_be != 4'hf) d_err <= 1;
+                            else case (d_addr)
+                                TIME_LO: mtime[31:0] <= d_wdata;
+                                TIME_HI: mtime[63:32] <= d_wdata;
+                                CMP_LO: mtimecmp[31:0] <= d_wdata;
+                                CMP_HI: mtimecmp[63:32] <= d_wdata;
+                            endcase
+                        end
                         EXIT: begin
                             if (d_be == 4'hf) begin
                                 exit_code <= d_wdata;
@@ -66,6 +86,10 @@ module soc_bus (
                     case (d_addr)
                         32'h20008: d_rdata <= cycles;
                         32'h2000c: d_rdata <= 1;
+                        TIME_LO: d_rdata <= mtime[31:0];
+                        TIME_HI: d_rdata <= mtime[63:32];
+                        CMP_LO: d_rdata <= mtimecmp[31:0];
+                        CMP_HI: d_rdata <= mtimecmp[63:32];
                         default: d_err <= 1;
                     endcase
                 end

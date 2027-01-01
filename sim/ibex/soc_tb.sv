@@ -12,7 +12,7 @@ module soc_tb;
     wire i_req, i_gnt, i_valid, i_err, d_req, d_gnt, d_valid, d_err, d_we;
     wire [31:0] i_addr, d_addr, d_wdata, i_rdata, d_rdata, cycles, exit_code;
     wire [3:0] d_be;
-    wire stopped, putchar;
+    wire stopped, putchar, timer_irq;
     soc_bus bus (.*);
 
     ibex_core #(
@@ -26,7 +26,7 @@ module soc_tb;
         .data_req_o(d_req), .data_gnt_i(d_gnt), .data_rvalid_i(d_valid),
         .data_addr_o(d_addr), .data_rdata_i(d_rdata), .data_err_i(d_err),
         .data_we_o(d_we), .data_be_o(d_be), .data_wdata_o(d_wdata),
-        .irq_software_i(1'b0), .irq_timer_i(1'b0), .irq_external_i(1'b0),
+        .irq_software_i(1'b0), .irq_timer_i(timer_irq), .irq_external_i(1'b0),
         .irq_fast_i(15'b0), .irq_nm_i(1'b0), .debug_req_i(1'b0),
         .fetch_enable_i(1'b1), .alert_minor_o(), .alert_major_o(), .core_sleep_o()
     );
@@ -41,6 +41,7 @@ module soc_tb;
 
     // Sample the handshake independently of the RAM and MMIO implementation.
     reg prev_i = 0, prev_d = 0, prev_exit = 0;
+    reg prev_irq = 0, time_read = 0;
     integer i_count = 0, d_count = 0;
     always @(posedge clk) begin
         if (rst_n) begin
@@ -54,6 +55,12 @@ module soc_tb;
             prev_i <= i_req && i_gnt;
             prev_d <= d_req && d_gnt;
             prev_exit <= d_req && d_gnt && d_we && d_addr == 32'h20004;
+            prev_irq <= timer_irq;
+            time_read <= d_req && d_gnt && !d_we && d_addr >= 32'h20010 && d_addr <= 32'h2001c;
+            if (time_read) $display("SOC time %0d %h", cycles, d_rdata);
+            if (timer_irq !== prev_irq)
+                $display("SOC irq %0d %b %h %h", cycles, timer_irq, bus.mtime, bus.mtimecmp);
+            if (core.csr_restore_mret_id) $display("SOC mret %0d", cycles);
             if (i_req && i_gnt) begin
                 if (i_count == 0) $display("SOC fetch %h", i_addr);
                 i_count <= i_count + 1;

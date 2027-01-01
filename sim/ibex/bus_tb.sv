@@ -6,7 +6,7 @@ module bus_tb;
     reg clk = 0, rst_n = 0, i_req = 0, d_req = 0, d_we = 0;
     reg [31:0] i_addr = 0, d_addr = 0, d_wdata = 0;
     reg [3:0] d_be = 0;
-    wire i_gnt, i_valid, i_err, d_gnt, d_valid, d_err, stopped, putchar;
+    wire i_gnt, i_valid, i_err, d_gnt, d_valid, d_err, stopped, putchar, timer_irq;
     wire [31:0] i_rdata, d_rdata, cycles, exit_code;
     soc_bus bus (.*);
     always #5 clk = ~clk;

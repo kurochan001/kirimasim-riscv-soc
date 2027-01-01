@@ -95,3 +95,29 @@ class IbexChecks(unittest.TestCase):
                     log.replace("00100104", "00100108"), log.replace("97", "40")):
             self.assertEqual(self.verdict("spin", bad), "FAIL")
         self.assertEqual(self.verdict("spin", log, host_timeout=True), "FAIL")
+
+    def test_timer_sequence(self):
+        # A compact synthetic trace, deliberately independent of measured cycle counts.
+        fw = {"first_word": "00040117", "symbols": {"after_ecall": 0x100088, "unmask": 0x10008c}}
+        prefix = self.start.split("SOC retire 35")[0]
+        log = prefix + ("SOC trap 5 0b\nSOC retire 6 00100000 3\nSOC mret 7\n"
+                        "SOC retire 8 00100088 3\n")
+        for n, value in enumerate((0, 5, 1, 1, 9, 1)):
+            log += f"SOC time {9+n} {value}\n"
+        for edge in (20, 30, 40):
+            log += f"SOC irq {edge} 1 10 10\n"
+            if edge == 20:
+                log += "SOC retire 21 0010008c 3\n"
+            log += (f"SOC trap {edge+2} 27\nSOC retire {edge+3} 0010001c 3\n"
+                    f"SOC irq {edge+4} 0 14 30\nSOC mret {edge+5}\n"
+                    f"SOC retire {edge+6} 00100090 3\n")
+        log += "".join(f"SOC char {b:02x}\n" for b in b"TIMER_OK\n")
+        log += "SOC io 59 1 00020004 00000000 f\nSOC exit 60 00000000 39 7\n"
+        self.assertEqual(self.verdict("timer", log, firmware=fw), "PASS")
+        for original, changed in (("00100088", "00100084"), ("0010001c", "00100018"),
+                                  ("time 9 0", "time 9 1"), ("irq 20", "irq 22"),
+                                  ("trap 32 27", "trap 32 0b"), ("mret 45", "mret 55"),
+                                  ("irq 34 0 14 30", "irq 34 0 14 10")):
+            with self.subTest(original=original):
+                self.assertEqual(self.verdict("timer", log.replace(original, changed),
+                                              firmware=fw), "FAIL")

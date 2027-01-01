@@ -39,3 +39,12 @@ CPU の 3 試験はいずれも最初のフェッチが `0x00100080`、応答が
 ## 出典
 
 [W2 の一覧](https://github.com/kurochan001/kirimasim-bench/blob/b7fa802500d20eff0cac44a2159b1ba0537c25d2/workloads/w2-coremark.toml)から RTL 項目を[固定](../rtl/ibex/sources.toml)し、テストベンチの接続とクロックゲートを参考にしました（kirimasim-bench Authors、Apache-2.0 WITH LLVM-exception）。[OpenROAD 収録版](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tree/404977691e8496126a607dba4398b91b5a770326/flow/designs/src/ibex)は lowRISC contributors の Ibex 77d80100 を Verilog に変換したものです。[Apache-2.0](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/404977691e8496126a607dba4398b91b5a770326/flow/designs/src/ibex/LICENSE) が適用されます。RTL は無改変で取得し、リポジトリに同梱しません。
+
+## M1 の割り込み試験
+
+`make m1` または `python3 tools/ibex.py all --suite m1` で同じ環境を使います。工程別に実行する場合は Python の `build`、`run`、`check` に `--suite m1` を付けます。ファームウェアは RV32I + Zicsr、ILP32 です。
+
+- `timer_bus` は、リセット直後の比較値、下位ワードの桁上がり、比較時刻の前後 1 クロックと一致時、再設定中の割り込み線を検査します。`mtime` はクロックごとに 1 進み、上下いずれかのワードを書き込んだクロックでは書き込みが優先されます。
+- `timer` は先頭 128 バイトにベクタを置き、`ecall` の次の命令への復帰を確認します。`mtime` の下位を `0xfffffffb` に設定し、上位・下位・上位の読み出し中に桁が上がると再試行します。割り込みのマスク中に最初の期限を迎え、解除してから 3 回のタイマ割り込みを処理し、1～150 の総和が 11325 であることを検査します。
+
+[2027-01-01 の M1 記録](results/ibex-m1.json)では、M0 と同じツール、4 値、seed 0 で両試験が合格しました。タイマ要求は 183 サイクル目、マスク解除は 237、タイマ割り込みの受理は 240、403、566、最後の `mret` は 626 です。`TIMER_OK` と改行を出力し、1270 で終了コード 0 を確認しました。CPU 試験は VM の seed 73 でも native の seed 0 とイベントログが一致しました。判定は事象の順序を使い、これらのサイクル数は固定しません。

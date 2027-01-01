@@ -39,3 +39,12 @@ All three CPU tests fetched `0x00100080` first, received `0x00040117` and passed
 ## Sources
 
 The [lock file](../rtl/ibex/sources.toml) uses the RTL entries from the [W2 manifest](https://github.com/kurochan001/kirimasim-bench/blob/b7fa802500d20eff0cac44a2159b1ba0537c25d2/workloads/w2-coremark.toml). The clock gate and core wiring follow the W2 testbench (kirimasim-bench Authors, Apache-2.0 WITH LLVM-exception). [OpenROAD’s snapshot](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tree/404977691e8496126a607dba4398b91b5a770326/flow/designs/src/ibex) is a Verilog conversion of Ibex 77d80100 by lowRISC contributors, licensed under [Apache-2.0](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/404977691e8496126a607dba4398b91b5a770326/flow/designs/src/ibex/LICENSE). The runner downloads unmodified RTL separately.
+
+## M1 interrupts
+
+Run `make m1` or `python3 tools/ibex.py all --suite m1` in the same environment. For separate steps, pass `--suite m1` to the Python `build`, `run` and `check` commands. The firmware targets RV32I + Zicsr and ILP32.
+
+- `timer_bus` checks the reset compare value, low-word rollover, the cycles just before, at and after the deadline, and the interrupt line during rearming. The timer advances by one each clock. A write to either word of `mtime` takes priority over the increment.
+- `timer` places the vectors in the first 128 bytes and checks return to the instruction following `ecall`. It sets the low word of `mtime` to `0xfffffffb` and retries a high-low-high read across rollover. The first deadline arrives while interrupts are masked. After enabling delivery, the firmware services three timer interrupts and verifies that the sum of 1 through 150 is 11325.
+
+[Both tests passed on 2027-01-01](results/ibex-m1.json) using the M0 tools, four-state simulation and seed 0. The timer asserted at cycle 183, interrupts were unmasked at 237 and the core accepted timer interrupts at 240, 403 and 566. The final `mret` occurred at 626. The firmware printed `TIMER_OK` and a newline, then exited with code 0 at 1270. A second CPU run with VM seed 73 produced the same event log as native seed 0. The checker tests the event order and allows cycle counts to vary.

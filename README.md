@@ -8,7 +8,7 @@ We use AI to assist development. People decide specifications and acceptance. [A
 [![AI policy](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml?query=branch%3Amain)
 [![Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
-[![Ibex M0 verified](https://img.shields.io/badge/Ibex-M0%20verified-276749)](docs/PLAN.md)
+[![Ibex M0 / M1 verified](https://img.shields.io/badge/Ibex-M0%20%2B%20M1%20verified-276749)](docs/PLAN.md)
 [![Target simulator · kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
 [![Ibex RV32 target · FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.md#freertos)
 [![CVA6 RV64 targets · xv6 and Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.md#linux)
@@ -33,7 +33,7 @@ Base implementation and verification on published standards and specifications, 
 
 The goal is to boot **64-bit Linux on CVA6 RTL in [kirimasim](https://github.com/kurochan001/kirimasim)** and run commands over a simulated UART. We will start with a smaller system where a timer interrupt preempts a running FreeRTOS task on Ibex.
 
-**Ibex M0 verified in kirimasim.** Follow the [run guide](docs/IBEX.md) and use `make m0` to check the bus, `HELLO`, nonzero exit and the infinite loop. OS boots remain unverified.
+**Ibex M0 / M1 verified in kirimasim.** Follow the [run guide](docs/IBEX.md) and use `make m0` to check the bus, `HELLO`, nonzero exit and the infinite loop. Use `make m1` for exception return and timer interrupts. OS boots remain unverified.
 
 ## Run the repository checks
 
