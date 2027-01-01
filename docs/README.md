@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [日本語](README.ja.md)
 
-Start with the [SoC architecture](ARCHITECTURE.md) to follow an instruction fetch and an interrupt. The [development plan](PLAN.md) explains how each milestone will be tested. See the [repository checks](CI.md) and [Ibex run guide](IBEX.md).
+Start with the [SoC architecture](ARCHITECTURE.md) to follow an instruction fetch and an interrupt. The [development plan](PLAN.md) explains how each milestone will be tested. See the [repository checks](CI.md) and run guides for [Ibex](IBEX.md) and [CVA6](CVA6.md).
 
 | Task | Guide | What to look for |
 | --- | --- | --- |

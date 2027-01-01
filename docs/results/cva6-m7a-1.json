@@ -1,0 +1,42 @@
+{
+  "date": "2027-01-01",
+  "host": "macOS 27.3 arm64",
+  "reproduce": "make m7a-1",
+  "command": [
+    "kirimasim",
+    "--single-unit",
+    "--top=fetch_tb",
+    "--timescale=1ns/1ps",
+    "+define+SYNTHESIS",
+    "--state=4",
+    "--seed=0",
+    "--tier=vm",
+    "--cache-dir=../cache",
+    "-f",
+    "../design/rtl.f",
+    "../../../sim/cva6/fetch_tb.sv"
+  ],
+  "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
+  "errors": [],
+  "events_sha256": "65e8702c1511a697f2e0e5185f0baf2ad28dcfe34d06f1afa02ad289e2fe9b5c",
+  "host_timeout": false,
+  "inputs": {
+    "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+    "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+    "sim/cva6/fetch_tb.sv": "2a86f14ead598e2cd47ae4a814014fa43ad90afccec01d1a9d0413337fb066d8"
+  },
+  "last_event": "fetch 260 0000000080000000 1 3",
+  "max_rss_bytes": 384303104,
+  "returncode": 0,
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "seed": 0,
+  "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+  "test": "fetch",
+  "verdict": "PASS",
+  "wall_seconds": 2.4613
+}

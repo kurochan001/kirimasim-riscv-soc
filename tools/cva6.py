@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+"""Run the single-hart CVA6 AXI bring-up under kirimasim."""
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tomllib
+
+from sim_common import ROOT, digest, hashes, load, pinned_files, relative, run_sim, save, version
+
+PIN = ROOT / "rtl/cva6/sources.toml"
+LOCK = tomllib.loads(PIN.read_text())
+BUILD = ROOT / "build/cva6"
+SOURCE = BUILD / "source"
+DESIGN = BUILD / "design"
+TB = ROOT / "sim/cva6/fetch_tb.sv"
+PATCH = "cv/verif/patches/hpdcache-bufferable-attribute.patch"
+MACROS = "cv/core/include/utils_macros.svh"
+
+
+def sources(download=False):
+    for prefix, repo in LOCK["repositories"].items():
+        items = [{"path": path.split("/", 1)[1], "sha256": sha}
+                 for path, sha in LOCK["hashes"].items() if path.startswith(prefix + "/")]
+        pinned_files(dict(repo, files=items), "files", SOURCE / prefix, download)
+
+
+def prepare():
+    sources()
+    if DESIGN.exists():
+        shutil.rmtree(DESIGN)
+    files = []
+    for name in LOCK["hashes"]:
+        target = DESIGN / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SOURCE / name, target)
+        if target.suffix in (".v", ".sv"):
+            files.append(name)
+    # Apply CVA6's pinned HPDcache patch to RTL only. Its separate testbench is unused.
+    subprocess.run(["git", "apply", "--no-index", "--directory=" + relative(DESIGN / "hp", ROOT),
+                    "--exclude=*/tb/*", str(DESIGN / PATCH)], cwd=ROOT, check=True)
+    # IEEE 1800-2023 §20.10 requires a numeric finish_number before the message.
+    path = DESIGN / MACROS
+    text = path.read_text()
+    if text.count('$fatal("') != 1:
+        raise ValueError("unexpected ASSERT_FATAL macro")
+    path.write_text(text.replace('$fatal("', '$fatal(1, "'))
+    entries = ["+incdir+../design/" + d for d in LOCK["include_dirs"]]
+    entries.extend("../design/" + name for name in files)
+    (DESIGN / "rtl.f").write_text("\n".join(entries) + "\n")
+    save(DESIGN / "build.json", {"inputs": hashes([PIN]), "design": design_hashes()})
+    print(f"prepared {len(files)} RTL files")
+
+
+def design_hashes():
+    return hashes([DESIGN / "rtl.f", *(DESIGN / name for name in LOCK["hashes"])])
+
+
+def run(work, args):
+    work.mkdir(parents=True, exist_ok=True)
+    for name in ("run.json", "result.json"):
+        (work / name).unlink(missing_ok=True)
+    prepared = load(DESIGN / "build.json")
+    if prepared["inputs"] != hashes([PIN]) or prepared["design"] != design_hashes():
+        raise ValueError("design changed, rebuild it")
+    exe = shutil.which(args.sim)
+    if not exe:
+        raise ValueError("set KIRIMASIM to the kirimasim executable")
+    exe = str(Path(exe).resolve())
+    cmd = [exe, "--single-unit", "--top=fetch_tb", "--timescale=1ns/1ps", "+define+SYNTHESIS",
+           "--state=4", f"--seed={args.seed}", f"--tier={args.tier}", "--cache-dir=../cache",
+           "-f", "../design/rtl.f", relative(TB, work)]
+    record = {"test": "fetch", "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
+              "revisions": {key: v["revision"] for key, v in LOCK["repositories"].items()},
+              "simulator": version(exe), "command": ["kirimasim", *cmd[1:]], "seed": args.seed,
+              "inputs": hashes([PIN, TB, DESIGN / "build.json"])}
+    record.update(run_sim(cmd, work, args.wall_limit))
+    record["events_sha256"] = digest(work / "events.log")
+    save(work / "run.json", record)
+
+
+def evaluate(record, text):
+    errors = []
+    events = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
+    if record["host_timeout"] or record["returncode"]:
+        errors.append("simulation failed or timed out")
+    if len(events) != 1 or len(events[0]) != 5 or events[0][0] != "fetch":
+        errors.append("expected exactly one AXI read")
+    else:
+        _, cycle, addr, length, size = events[0]
+        if not cycle.isdecimal() or not 1 <= int(cycle) <= 4096:
+            errors.append("invalid fetch cycle")
+        if (addr, length, size) != ("0000000080000000", "1", "3"):
+            errors.append("expected two 64-bit beats from the boot address")
+    return {"last_event": " ".join(events[-1]) if events else "start",
+            "verdict": "FAIL" if errors else "PASS", "errors": errors}
+
+
+def check(work):
+    (work / "result.json").unlink(missing_ok=True)
+    record = load(work / "run.json")
+    if record["inputs"] != hashes(ROOT / p for p in record["inputs"]):
+        raise ValueError("inputs changed since simulation")
+    events = work / "events.log"
+    if digest(events) != record["events_sha256"]:
+        raise ValueError("event log changed since simulation")
+    result = evaluate(record, events.read_text())
+    save(work / "result.json", {**record, **result})
+    print(f"{record['test']}: {result['verdict']} ({result['last_event']})")
+    if result["errors"]:
+        print(f"see {work}/result.json and stderr.log", file=sys.stderr)
+    return int(bool(result["errors"]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("fetch", "build", "run", "check", "all"))
+    parser.add_argument("--sim", default=os.getenv("KIRIMASIM", "kirimasim"))
+    parser.add_argument("--tier", choices=("vm", "native"), default="vm")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--wall-limit", type=int, default=180)
+    args = parser.parse_args()
+    if args.wall_limit <= 0:
+        parser.error("invalid wall limit")
+    work = BUILD / "fetch"
+    if args.action in ("fetch", "all"):
+        sources(True)
+    if args.action in ("build", "all"):
+        prepare()
+    if args.action in ("run", "all"):
+        run(work, args)
+    if args.action in ("check", "all"):
+        return check(work)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, subprocess.CalledProcessError, KeyError) as exc:
+        sys.exit(f"cva6: {exc}")
