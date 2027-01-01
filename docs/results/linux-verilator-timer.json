@@ -1,0 +1,81 @@
+{
+  "test": "linux-verilator-timer",
+  "backend": "Verilator 5.054",
+  "status": "boot stopped advancing with one timer tick per clock, both runs ended before PID 1",
+  "scope": "Verilator diagnosis only. The same stall has not been checked in kirimasim. M8 through M10 remain open.",
+  "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, 128 MiB, 10 MHz timebase in the DTB",
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "ram_sha256": "6a82fd2283632ccafab9a50bb599144c150f4422b96df49a9243120efb6e3da8",
+  "method": "UART and MTIP events come from events.log. Instruction counts come from the complete trace_hart_0.dasm. Handler work starts at the supervisor trap entry 0xffffffff808bcdb8 and ends at SRET.",
+  "runs": {
+    "one_clock_per_tick": {
+      "working_directory": "build/cva6/diagnostic/linux",
+      "uart_start_cycles": {
+        "Linux version": 8036120,
+        "VFS: Disk quotas": 97911258,
+        "SCSI subsystem initialized": 209038084
+      },
+      "last_uart_cycle": 209040154,
+      "last_new_pc": {
+        "cycle": 222462445,
+        "pc": "0xffffffff80073546"
+      },
+      "last_trace_cycle": 365675926,
+      "user_instructions": 0,
+      "timer_interrupts_after_last_new_pc": {
+        "count": 4133,
+        "deadline_already_past": 2636,
+        "largest_delay_ticks": 1148
+      },
+      "median_interrupt_spacing_cycles_340M_360M": 30650,
+      "from_cycle_240000000": {
+        "machine_instructions": 27315574,
+        "supervisor_handler_instructions": 37654799,
+        "supervisor_other_instructions": 10,
+        "supervisor_trap_entries": 3628
+      },
+      "sha256": {
+        "events.log": "b92e2822d5b4baaedf2b5f59bcb6b02178eb9c53fcedb78bb089b7b944becc3d",
+        "trace_hart_0.dasm.zst": "f4d2fe535ac236a7ea0a35a6a013a37cb367f6e44896d802dfe75a4d5931ccc6"
+      }
+    },
+    "ten_clocks_per_tick": {
+      "working_directory": "build/cva6/slow-tick",
+      "change": "Local config.svh only. mtime advances once every ten clocks.",
+      "uart_start_cycles": {
+        "Linux version": 8036120,
+        "VFS: Disk quotas": 92576766,
+        "SCSI subsystem initialized": 151760778,
+        "Initialise system trusted keyrings": 197492944
+      },
+      "last_uart_cycle": 197495622,
+      "last_new_pc": {
+        "cycle": 260968893,
+        "pc": "0xffffffff8034cce2"
+      },
+      "last_trace_cycle": 270215359,
+      "user_instructions": 0,
+      "timer_interrupts_from_cycle_222462445": {
+        "count": 477,
+        "deadline_already_past": 0
+      },
+      "median_interrupt_spacing_cycles_240M_260M": 100000,
+      "from_cycle_240000000": {
+        "machine_instructions": 1363365,
+        "supervisor_handler_instructions": 1234000,
+        "supervisor_other_instructions": 20143011,
+        "supervisor_trap_entries": 302
+      },
+      "sha256": {
+        "config.svh": "248a3db74fa3b7293b376f7f6d23dd3d195a0b6cf629e3fb1b53b94ef76c592d",
+        "events.log": "6f577c3aef10dc92e7a1a20bd95abcb8d43206433fedc8db8306c43f7a9afad7",
+        "trace_hart_0.dasm.zst": "01839ac58ecfdd1d40760b45e3c98954eb2c719908acb58b8c27fff7fc36b78f"
+      }
+    }
+  }
+}

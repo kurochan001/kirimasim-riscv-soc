@@ -110,6 +110,10 @@ packages if the upstream mirror rotates old versions.
 
 ## Long RTL runs
 
+**Settle the timer rate before restarting a Linux run.** With the current
+setting, the [Verilator diagnostic stopped making progress](#timer-interrupts-stall-the-linux-diagnostic).
+The timer probe in `make rtl-sbi` completed in Verilator with the same setting.
+
 Set `KIRIMASIM` as in the [CVA6 instructions](CVA6.md). Run from the repository root.
 
 | Command | Function | Default host limit |
@@ -153,6 +157,51 @@ write acknowledgement at cycle 4,436,455. The Linux diagnostic entered
 S-mode at `0x80200000` at cycle 4,405,865 and printed its early kernel
 messages. These counts belong to Verilator. The tracer and testbench
 counters differ by one cycle at reset.
+
+### Timer interrupts stall the Linux diagnostic
+
+**With one timer tick per clock, Linux in Verilator never got out of timer
+interrupt handling.** With the same RAM and `mtime` advancing once every ten
+clocks, the boot went further. Both runs ended partway and neither executed
+a user-mode instruction. The [record](results/linux-verilator-timer.json)
+covers both.
+
+| Observation (cycle) | One clock per tick | Ten clocks per tick |
+| --- | ---: | ---: |
+| `Linux version` printed | 8,036,120 | 8,036,120 |
+| `VFS: Disk quotas` printed | 97,911,258 | 92,576,766 |
+| `SCSI subsystem initialized` printed | 209,038,084 | 151,760,778 |
+| `Initialise system trusted keyrings` printed | No | 197,492,944 |
+| End of the instruction trace | 365,675,926 | 270,215,359 |
+
+The kernel asks for a timer interrupt every 1 ms. The DTB declares a 10 MHz
+timebase, so one tick per clock leaves 10,000 clocks between interrupts. The
+measured spacing grew to about 30,600 clocks because handling took longer
+than the period.
+
+- No new address was executed after cycle 222,462,445. Of the 4,133 timer
+  interrupts since then, 2,636 had a deadline that was already past when it
+  was programmed.
+- From cycle 240,000,000, all but 10 of the 37,654,809 instructions executed in
+  S-mode belonged to interrupt handling. With ten clocks per tick,
+  20,143,011 of 21,377,011 were ordinary work.
+
+The stall has not been checked in kirimasim. We expect it there too because
+the RTL, RAM and timer setting are the same. The ten-clock setting is a local
+experiment and is not adopted in this repository. Changing the
+[shared configuration](../sim/cva6/config.svh) would also affect the M7a and
+xv6 tests.
+
+### Expected run time
+
+Earlier kirimasim runs advanced about 230 cycles per second in the VM and
+about 500 in native mode including compilation, with other tests running at
+the same time. At those rates, 72 hours in the VM covers about 59 million
+cycles and seven days in native mode about 300 million. The ten-clock
+Verilator run had not printed the PID 1 marker after 270 million cycles.
+
+The native instruction logs took about 730 MB for 4.4 million cycles. At the
+same density, 270 million cycles would need about 45 GB.
 
 ### Extending the native run
 

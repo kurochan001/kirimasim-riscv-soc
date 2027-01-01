@@ -46,3 +46,17 @@ The [kirimasim VM results](results/xv6-probes.json) for seeds 0 and 73 agree on 
 The [console checker](../tools/xv6_console.py) reads accepted UART events from a log. Run `python3 tools/xv6_console.py events.log`. It requires the banner, the init announcement and the first prompt before the UART receives `echo XV6_OK` and a newline. The command echo must follow the corresponding input bytes. A separate `XV6_OK` line and a new prompt must then appear. The [synthetic fixtures](../tests/test_xv6_console.py) exercise this criterion. The banner-only RTL log is rejected. A live shell transcript remains to be collected.
 
 Run `make m7b-shell` with a 24-hour host limit (override with `XV6_SHELL_SECONDS`) and a six-million-cycle simulation limit. The kernel uses the [page fill](../firmware/xv6/fillpage.patch) and an [aligned copy path](../firmware/xv6/copy.patch) for disjoint buffers. The [UART model](../sim/cva6/xv6_serial.svh) raises receive and transmit interrupts through PLIC source 10. It offers the command after the first prompt. Check `build/cva6/xv6-shell/events.log` during execution and `result.json` once the run ends. Use `make m7b-shell-check` to replay the verdict, which also requires user-mode execution and acknowledgement of the final prompt.
+
+### How far the stopped run got
+
+The 2027-01-01 shell run was stopped by request while `init` was opening the console. It was still making progress at that point. See the [run record](results/xv6-shell-progress.json).
+
+| Trace cycle | Activity in `init` |
+| ---: | --- |
+| 1,341,071 | First user-mode instruction |
+| 1,341,118–1,627,081 | `open("console")` failed because the device file did not exist yet |
+| 1,627,136–2,348,180 | `mknod` created the device file in about 721,000 cycles |
+| 2,348,214 | Second `open("console")` began |
+| 2,392,865 | Last complete trace line |
+
+The `init: starting sh` message, the start of `sh` and the command response remain unverified. The run advanced about 225 cycles per second, so the six-million-cycle limit corresponds to about 7.4 hours. Whether the shell exchange fits within that limit is also unverified.

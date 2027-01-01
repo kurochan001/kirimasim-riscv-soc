@@ -1,0 +1,64 @@
+{
+  "test": "xv6-shell",
+  "backend": "kirimasim",
+  "status": "init was still opening the console when the run was stopped by request",
+  "scope": "No shell verdict. The sh start, echo result and next prompt remain unverified.",
+  "working_directory": "build/cva6/xv6-shell",
+  "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+  "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, non-idempotent UART, PLIC and CLINT, one tick per cycle",
+  "seed": 0,
+  "command": [
+    "kirimasim",
+    "--single-unit",
+    "--top=firmware_tb",
+    "--timescale=1ns/1ps",
+    "+define+SYNTHESIS",
+    "+define+CVA6_XV6",
+    "+define+CVA6_TIMER",
+    "+define+CVA6_IO",
+    "+define+CVA6_PLATFORM",
+    "+define+CVA6_XV6_SHELL",
+    "--state=4",
+    "--seed=0",
+    "--tier=vm",
+    "--cache-dir=../cache",
+    "-f",
+    "vector_mux.f",
+    "../../../sim/cva6/firmware_tb.sv"
+  ],
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "returncode": -15,
+  "host_timeout": false,
+  "wall_seconds": 10625.8304,
+  "wall_limit": 14400,
+  "firmware": {
+    "fs_sha256": "96c815bb7f9ee058468e330692fdb1763799add57594bd3567a4db3b212aeecf",
+    "image_sha256": "e2c72823a6d4cfe354f7322cb100462c64c28728aaa058a7628f8672ede76701",
+    "kernel_sha256": "5d99e69654fbcbdce7bf2dce56f68c2a9fc060a12f11a9c6b33dc5b93e78b05b"
+  },
+  "trace_cycles": {
+    "first_user_instruction": 1341071,
+    "open_call": 1341118,
+    "open_return": 1627081,
+    "mknod_call": 1627136,
+    "mknod_return": 2348180,
+    "second_open_call": 2348214,
+    "last_complete_line": 2392865
+  },
+  "first_open": "negative result, init took the mknod branch",
+  "user_instructions": 30,
+  "uart": {
+    "tx_bytes": 24,
+    "rx_bytes": 0
+  },
+  "sha256": {
+    "events.log": "faba7571ec07ca136d7ce3cb4e587bfb0bebb326280273499d2b1b8ffbfe4638",
+    "trace_hart_0_commit.log": "85b24cfe9ba1ef89db54b0dfb8ecc25cb64786f2a73b00481ef80a22d3ab462e",
+    "trace_hart_0.log": "d520b1c3d272d74aefcf1ddcd071c05fd650e21e5b9065bf61f2f3f8f5deb6d5"
+  }
+}
