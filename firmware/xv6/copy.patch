@@ -1,0 +1,21 @@
+--- a/kernel/string.c
++++ b/kernel/string.c
+@@ -31,6 +31,18 @@
+   if (n == 0)
+     return dst;
+
++  // Aligned, disjoint blocks are common in the RAM disk and page copies.
++  // Preserve the original byte loops for overlap and unaligned addresses.
++  uint64 to = (uint64)dst, from = (uint64)src;
++  if (((to | from | n) & 7) == 0 && (to > from ? to - from : from - to) >= n) {
++    typedef uint64 word __attribute__((__may_alias__));
++    word *out = dst;
++    const word *in = src;
++    for (uint i = 0; i < n / 8; i++)
++      out[i] = in[i];
++    return dst;
++  }
++
+   s = src;
+   d = dst;
+   if (s < d && s + n > d) {

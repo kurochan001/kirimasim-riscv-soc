@@ -24,6 +24,8 @@ PORT = ROOT / "firmware/xv6"
 BUILD = ROOT / "build/xv6"
 WORK = ROOT / "build/cva6/xv6"
 DISK_WORK = WORK.with_name("xv6-disk")
+SHELL_WORK = WORK.with_name("xv6-shell")
+FILL_INPUTS = [PORT / "fillpage.patch", PORT / "fillpage.S"]
 DISK_INPUTS = [PORT / "disk_probe.patch", PORT / "disk_probe.S"]
 PHYSTOP = BASE + 512 * 1024
 RAM_END = BASE + 1024 * 1024
@@ -45,7 +47,7 @@ def fetch():
     return archive
 
 
-def unpack(archive, folder, probe=False):
+def unpack(archive, folder, probe=False, shell=False):
     prefix = "xv6-riscv-" + REVISION
     with tarfile.open(archive, "r:gz") as tar:
         for item in tar:
@@ -63,6 +65,14 @@ def unpack(archive, folder, probe=False):
                    cwd=tree, env=env, check=True)
     for name in ("ramdisk.c", "machine.S"):
         shutil.copyfile(PORT / name, tree / "kernel" / name)
+    if probe or shell:
+        subprocess.run(["git", "apply", "--no-index", str(PORT / "fillpage.patch")],
+                       cwd=tree, env=env, check=True)
+        with (tree / "kernel/machine.S").open("ab") as machine:
+            machine.write((PORT / "fillpage.S").read_bytes())
+    if shell:
+        subprocess.run(["git", "apply", "--no-index", str(PORT / "copy.patch")],
+                       cwd=tree, env=env, check=True)
     if probe:
         subprocess.run(["git", "apply", "--no-index", str(PORT / "disk_probe.patch")],
                        cwd=tree, env=env, check=True)
@@ -103,8 +113,11 @@ def layout(elf, disk):
                       ram_end=RAM_END, disk_bytes=len(disk))
 
 
-def build(probe=False):
-    work = DISK_WORK if probe else WORK
+def build(probe=False, *, shell=False):
+    require(not (probe and shell), "choose either the disk probe or the shell")
+    work = DISK_WORK if probe else SHELL_WORK if shell else WORK
+    inputs = INPUTS + (FILL_INPUTS if probe or shell else [])
+    inputs += DISK_INPUTS if probe else [PORT / "copy.patch"] if shell else []
     archive = fetch()
     cc = os.getenv("RISCV_CC") or shutil.which("riscv64-elf-gcc") or "riscv64-unknown-elf-gcc"
     require(cc.endswith("gcc") and shutil.which(cc), "set RISCV_CC to RISC-V ELF GCC")
@@ -115,7 +128,7 @@ def build(probe=False):
             f"UPROGS={progs}", "kernel/kernel", "fs.img"]
     work.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
-        tree = unpack(archive, Path(tmp), probe)
+        tree = unpack(archive, Path(tmp), probe, shell)
         subprocess.run([make, *args], cwd=tree, check=True)
         kernel, disk = tree / "kernel/kernel", tree / "fs.img"
         data, memory = layout(kernel.read_bytes(), disk.read_bytes())
@@ -133,7 +146,7 @@ def build(probe=False):
         save(work / "build.json", {
             **({"probe_symbols": labels} if probe else {}),
             "source": URL, "revision": REVISION, "archive_sha256": digest(archive),
-            "inputs": hashes(INPUTS + (DISK_INPUTS if probe else [])),
+            "inputs": hashes(inputs),
             "target": "RV64GC, hart 0, 8 process slots", "layout": memory,
             "command": [Path(make).name, *(a.replace(cc[:-3], Path(cc).name[:-3]) for a in args)],
             "tools": {"gcc": version(cc), "ld": version(cc[:-3] + "ld"),

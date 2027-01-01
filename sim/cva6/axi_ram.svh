@@ -4,7 +4,9 @@
 localparam logic [63:0] Exit = 64'h1000_0008;
 `ifdef CVA6_XV6
 localparam int Words = 131072;
-`ifdef CVA6_XV6_DISK
+`ifdef CVA6_XV6_SHELL
+localparam int CycleLimit = 6000000;
+`elsif CVA6_XV6_DISK
 localparam int CycleLimit = 3000000;
 `else
 localparam int CycleLimit = 65536;
@@ -26,7 +28,9 @@ axi_aw_chan_t aw;
 axi_w_chan_t w;
 integer cycle;
 
-`ifdef CVA6_IO
+`ifdef CVA6_XV6_SHELL
+  `include "xv6_serial.svh"
+`elsif CVA6_IO
   `include "io_devices.svh"
 `else
   wire io_read = 0, io_aw = 0, io_write = 0;

@@ -40,3 +40,18 @@ class Xv6Console(unittest.TestCase):
                        correct[:-1] + ["IO tx 0 20"], [*correct, "IO tx 201 xx"]):
             with self.assertRaises(ValueError):
                 check_console(stream)
+
+
+class Xv6ShellRun(unittest.TestCase):
+    def test_requires_uart_interrupt_and_write_response(self):
+        from xv6_shell_check import check_exchange
+        trace = events()
+        first = next(i for i, s in enumerate(trace) if s.startswith("IO rx "))
+        trace.insert(first, "IO claim 43 10")
+        trace.extend(["IO complete 90 10", "XV6 prompt 100"])
+        self.assertEqual(check_exchange(trace)["final_response"], 100)
+        for bad in (trace[:-1], trace + ["CVA6 exit 102 1"], trace + ["XV6 prompt 101"],
+                    [s for s in trace if not s.startswith("IO claim ")],
+                    [s.replace("claim 43 10", "claim 43 11") for s in trace]):
+            with self.assertRaises(ValueError):
+                check_exchange(bad)
