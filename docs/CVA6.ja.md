@@ -65,14 +65,27 @@ python3 tools/cva6.py all --case memory
 
 ## M7a-4　特権モード
 
-`make m7a-4` または `python3 tools/cva6.py all --case privilege` で実行します。[ファームウェア](../firmware/cva6/privilege.S)は M・S モードで同じ直接モードの例外入口を使い、例外前の特権レベル、原因、例外 PC を確認します。[ホスト側](../tools/privilege_check.py)は命令が完了したモード、例外原因の読み出し、AXI 転送を照合します。根拠は [Machine ISA の例外委譲と物理メモリ保護](https://docs.riscv.org/reference/isa/priv/machine.html)および [Supervisor ISA の例外関連 CSR と SRET](https://docs.riscv.org/reference/isa/priv/supervisor.html) です。
+`make m7a-4` は共通の例外入口を使う試験と、下記の回避策で入口を分ける試験を順に実行します。[ファームウェア](../firmware/cva6/privilege.S)は M・S モードで同じ直接モードの例外入口を使い、例外前の特権レベル、原因、例外 PC を確認します。[ホスト側](../tools/privilege_check.py)は命令が完了したモード、例外原因の読み出し、AXI 転送を照合します。根拠は [Machine ISA の例外委譲と物理メモリ保護](https://docs.riscv.org/reference/isa/priv/machine.html)および [Supervisor ISA の例外関連 CSR と SRET](https://docs.riscv.org/reference/isa/priv/supervisor.html) です。
 
 [2027-01-01 の記録](results/cva6-m7a-4.json)は kirimasim 0.7.5 の 4 値 VM で取得しました。各ケースでシード 0 と 73 のイベントと命令完了ログが一致しました。
 
 - **共通入口は合格**。189 命令、980 サイクルで正常終了しました。MRET で S、SRET で U に移りました。S からの `mstatus` と U からの `sstatus` の読み出しはそれぞれ S で原因 2 を記録しました。U は `0x80002000` を読み書きできました。`0x80004000` を読むと S で原因 5 が発生し、`stval` は同じアドレスを示しました。禁止した 4 KiB ページに対する AXI 読み出しはありませんでした。U と S の環境呼び出しはそれぞれ S と M に届き、原因は 8 と 9 でした。
-- **別々の入口は失敗**。`python3 tools/cva6.py all --case split` で `stvec` の宛先だけを 8 バイトずらします。最後に完了した PC は S からの `mstatus` 読み出し直前の `0x800000b8`、最後の RAM 記録はサイクル 450 の `0x101` でした。4,665 ns で `kirima-comb-not-converged`（component 23）が発生し、停止しました。原因は調査中です。合格条件は共通入口と同じです。
+- **回避策なしで入口を分けると失敗**。`python3 tools/cva6.py all --case split` で `stvec` の宛先だけを 8 バイトずらします。最後に完了した PC は S からの `mstatus` 読み出し直前の `0x800000b8`、最後の RAM 記録はサイクル 450 の `0x101` でした。4,665 ns で `kirima-comb-not-converged`（component 23）が発生し、停止しました。合格条件は共通入口と同じです。
 
 どちらも終了時に 5 件のプロパティ判定が保留中でした。
+
+### 例外入口の選択
+
+[単独の再現コード](../sim/cva6/vector_repro.sv)は組み合わせ回路を 2 つ使います。一方は選択結果を保存するときに読み出します。もう一方は最初のアドレスを代入し、条件に応じて 2 番目の値で上書きします。値が異なる場合、保存が無効でも kirimasim 0.7.5 は 2 ns で収束せず停止します。2 番目のコマンドでは条件分岐で片方だけを代入し、4 ns で正常終了します。
+
+```sh
+kirimasim --single-unit --top=vector_repro --timescale=1ns/1ps --tier=vm --state=4 --seed=0 sim/cva6/vector_repro.sv
+kirimasim --single-unit --top=vector_repro --timescale=1ns/1ps --tier=vm --state=4 --seed=0 +define+VECTOR_MUX sim/cva6/vector_repro.sv
+```
+
+`python3 tools/cva6.py all --case split --vector-mux` はケース別の作業ディレクトリにコピーを作り、[直接モードの例外入口の選択](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/csr_regfile.sv#L3159-L3166)に同じ変更を適用します。実行ツールは変更前後の SHA-256 を照合し、差し替えたファイル一覧を記録します。デバッグと割り込みの上書き処理は残します。オプションを省くと元の CSR ファイルを使います。シミュレータ本体は変更していません。
+
+[回避策を使った両ケース](results/cva6-m7a-4-mux.json)はシード 0 と 73 で合格しました。共通入口のイベントと命令完了ログは元の記録と一致しました。別々の入口では 181 命令を完了し、原因 2、2、5、8、9 を記録して 970 サイクルで終了コード 0 を返しました。共通入口で回避策を試すには `--case privilege --vector-mux` を指定します。
 
 ## M7a-5　Sv39
 

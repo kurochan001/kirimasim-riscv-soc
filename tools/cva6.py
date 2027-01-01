@@ -24,6 +24,8 @@ DESIGN = BUILD / "design"
 SIM = ROOT / "sim/cva6"
 PATCH = "cv/verif/patches/hpdcache-bufferable-attribute.patch"
 MACROS = "cv/core/include/utils_macros.svh"
+CSR = "cv/core/csr_regfile.sv"
+MUX_SHA256 = "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b"
 
 
 def sources(download=False):
@@ -89,6 +91,34 @@ def design_hashes():
     return hashes([DESIGN / "rtl.f", *(DESIGN / name for name in LOCK["hashes"])])
 
 
+def vector_mux_files(work):
+    """Select the direct trap base once, preserving the later debug and interrupt overrides."""
+    source = DESIGN / CSR
+    if digest(source) != LOCK["hashes"][CSR]:
+        raise ValueError("unexpected CVA6 CSR source")
+    text = source.read_text()
+    start = text.index("    trap_vector_base_o = {mtvec_q")
+    end = text.index("    // if we are in debug mode jump", start)
+    # Reuse both upstream RHS expressions verbatim. Keep procedural if
+    # semantics for an unknown selector rather than merging values with ?:.
+    machine, _, _, _, supervisor, *_ = text[start:end].splitlines()
+    replacement = ("    if (CVA6Cfg.RVS && trap_to_priv_lvl == riscv::PRIV_LVL_S) begin\n"
+                   f"      {supervisor.strip()}\n    end else begin\n"
+                   f"      {machine.strip()}\n    end\n\n")
+    patched = work / "csr_vector_mux.sv"
+    patched.write_text(text[:start] + replacement + text[end:])
+    if digest(patched) != MUX_SHA256:
+        raise ValueError("unexpected trap vector rewrite")
+    entries = (DESIGN / "rtl.f").read_text().splitlines()
+    original = relative(source, work)
+    if entries.count(original) != 1:
+        raise ValueError("expected one CSR source in rtl.f")
+    entries[entries.index(original)] = patched.name
+    listing = work / "vector_mux.f"
+    listing.write_text("\n".join(entries) + "\n")
+    return listing, patched
+
+
 def run(work, args):
     work.mkdir(parents=True, exist_ok=True)
     for name in ("run.json", "result.json"):
@@ -115,17 +145,23 @@ def run(work, args):
         (work / rv64.TRACE).unlink(missing_ok=True)
         if work.name == "hello64":
             markers = dict.fromkeys(["init", "loaded", "release", "exit"], 0)
+    listing = DESIGN / "rtl.f"
+    if args.vector_mux:
+        listing, csr = vector_mux_files(work)
+        inputs.extend([listing, csr])
     exe = shutil.which(args.sim)
     if not exe:
         raise ValueError("set KIRIMASIM to the kirimasim executable")
     exe = str(Path(exe).resolve())
     cmd = [exe, "--single-unit", f"--top={top}", "--timescale=1ns/1ps", "+define+SYNTHESIS",
            "--state=4", f"--seed={args.seed}", f"--tier={args.tier}", "--cache-dir=../cache",
-           "-f", "../design/rtl.f", relative(tb, work)]
+           "-f", relative(listing, work), relative(tb, work)]
     record = {"test": work.name, "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
               "revisions": {key: v["revision"] for key, v in LOCK["repositories"].items()},
               "simulator": version(exe), "command": ["kirimasim", *cmd[1:]], "seed": args.seed,
               "inputs": hashes(inputs)}
+    if args.vector_mux:
+        record["configuration"] += ", direct trap base selected with if/else"
     record.update(run_sim(cmd, work, args.wall_limit, markers))
     if work.name in rv64.ISA:
         trace = work / rv64.TRACE
@@ -200,9 +236,13 @@ def main():
                         ("riscv64-elf-gcc" if shutil.which("riscv64-elf-gcc") else "riscv64-unknown-elf-gcc"))
     parser.add_argument("--sim", default=os.getenv("KIRIMASIM", "kirimasim"))
     parser.add_argument("--tier", choices=("vm", "native"), default="vm")
+    parser.add_argument("--vector-mux", action="store_true",
+                        help="use a private CSR copy with one direct trap base assignment (run/all)")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--wall-limit", type=int, default=180)
     args = parser.parse_args()
+    if args.vector_mux and (args.action not in ("run", "all") or args.case == "burst"):
+        parser.error("--vector-mux requires a CPU simulation (run or all)")
     if args.wall_limit <= 0:
         parser.error("invalid wall limit")
     work = BUILD / args.case

@@ -25,6 +25,7 @@ m7a-3:
 
 m7a-4:
 	$(PYTHON) tools/cva6.py all --case privilege
+	$(PYTHON) tools/cva6.py all --case split --vector-mux
 
 m7a-5:
 	$(PYTHON) tools/cva6.py all --case mmu-exec

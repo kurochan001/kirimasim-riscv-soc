@@ -65,14 +65,27 @@ The endpoint models a single reservation, 64-bit atomic add and swap, and the tr
 
 ## M7a-4 privilege modes
 
-Run `make m7a-4` or `python3 tools/cva6.py all --case privilege`. The [firmware](../firmware/cva6/privilege.S) uses the same direct-mode entry for M and S traps. It checks the previous privilege, cause and exception PC before continuing. The [host check](../tools/privilege_check.py) verifies the actual retirement modes, cause reads and AXI traffic. See the [Machine ISA sections on trap delegation and physical memory protection](https://docs.riscv.org/reference/isa/priv/machine.html) and [Supervisor ISA sections on trap CSRs and SRET](https://docs.riscv.org/reference/isa/priv/supervisor.html).
+Run `make m7a-4` for both cases. The [firmware](../firmware/cva6/privilege.S) first uses the same direct-mode entry for M and S traps, then separates the entries with the workaround below. It checks the previous privilege, cause and exception PC before continuing. The [host check](../tools/privilege_check.py) verifies the actual retirement modes, cause reads and AXI traffic. See the [Machine ISA sections on trap delegation and physical memory protection](https://docs.riscv.org/reference/isa/priv/machine.html) and [Supervisor ISA sections on trap CSRs and SRET](https://docs.riscv.org/reference/isa/priv/supervisor.html).
 
 [Recorded on 2027-01-01](results/cva6-m7a-4.json) with kirimasim 0.7.5 in four-state VM mode. Seeds 0 and 73 produced matching event and commit logs for each case.
 
 - **Shared entry passed** at cycle 980 after 189 instructions. MRET entered S and SRET entered U. The S read of `mstatus` and U read of `sstatus` each raised cause 2 in S. U could write and read `0x80002000`. A U load at `0x80004000` raised cause 5 in S with that address in `stval`. No AXI read touched the denied 4 KiB page. U and S environment calls reached S and M respectively with causes 8 and 9.
-- **Separate entries failed** in `python3 tools/cva6.py all --case split`. This changes only the `stvec` target by eight bytes. The last retired PC was `0x800000b8`, just before the S read of `mstatus`. The last RAM signature was `0x101` at cycle 450. Simulation stopped at 4,665 ns with `kirima-comb-not-converged`, component 23. The cause remains under investigation. This case requires the same observations for a pass.
+- **Separate entries failed without the workaround** in `python3 tools/cva6.py all --case split`. This changes only the `stvec` target by eight bytes. The last retired PC was `0x800000b8`, just before the S read of `mstatus`. The last RAM signature was `0x101` at cycle 450. Simulation stopped at 4,665 ns with `kirima-comb-not-converged`, component 23. The same checks apply to both cases.
 
 Both runs ended with five pending property attempts.
+
+### Trap vector selection
+
+The [standalone example](../sim/cva6/vector_repro.sv) uses two combinational blocks. One can read the selected address to save it. The other writes the first address before optionally overriding it. With distinct addresses kirimasim 0.7.5 reports non-convergence at 2 ns even while saving is off. The second command selects the address with mutually exclusive branches and finishes at 4 ns.
+
+```sh
+kirimasim --single-unit --top=vector_repro --timescale=1ns/1ps --tier=vm --state=4 --seed=0 sim/cva6/vector_repro.sv
+kirimasim --single-unit --top=vector_repro --timescale=1ns/1ps --tier=vm --state=4 --seed=0 +define+VECTOR_MUX sim/cva6/vector_repro.sv
+```
+
+`python3 tools/cva6.py all --case split --vector-mux` applies that change to the [direct trap base selection](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/csr_regfile.sv#L3159-L3166) in a private copy under the case directory. The runner checks the SHA-256 of the input and output and records the alternate file list. The debug and interrupt overrides remain in place. Without the flag the original CSR file is used. The simulator itself is unchanged.
+
+[Both cases passed with the workaround](results/cva6-m7a-4-mux.json) for seeds 0 and 73. The shared case retained its original event and retirement logs. The split case retired 181 instructions, recorded causes 2, 2, 5, 8 and 9 and exited with code 0 at cycle 970. Use `--case privilege --vector-mux` to repeat the shared control.
 
 ## M7a-5 Sv39
 

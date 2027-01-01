@@ -97,3 +97,52 @@ class PreparationChecks(unittest.TestCase):
             self.assertFalse(cva6.patch_verified())
             rtl.write_bytes(b"correct")
             self.assertTrue(cva6.patch_verified())
+
+    def test_vector_rewrite_is_isolated_and_pinned(self):
+        from hashlib import sha256
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as folder:
+            design, work = Path(folder, "design"), Path(folder, "split")
+            source = design / cva6.CSR
+            work.mkdir()
+            source.parent.mkdir(parents=True)
+            original = """    trap_vector_base_o = {mtvec_q};
+    // select
+    if (CVA6Cfg.RVS) begin
+      if (trap_to_priv_lvl == riscv::PRIV_LVL_S) begin
+        trap_vector_base_o = {stvec_q};
+      end
+    end
+
+    // if we are in debug mode jump
+"""
+            expected = """    if (CVA6Cfg.RVS && trap_to_priv_lvl == riscv::PRIV_LVL_S) begin
+      trap_vector_base_o = {stvec_q};
+    end else begin
+      trap_vector_base_o = {mtvec_q};
+    end
+
+    // if we are in debug mode jump
+"""
+            source.write_text(original)
+            order = f"first.sv\n../design/{cva6.CSR}\nlast.sv\n"
+            manifest = design / "rtl.f"
+            manifest.write_text(order)
+            with patch.object(cva6, "DESIGN", design), \
+                    patch.dict(cva6.LOCK["hashes"], {cva6.CSR: cva6.digest(source)}), \
+                    patch.object(cva6, "MUX_SHA256", sha256(expected.encode()).hexdigest()):
+                listing, rewritten = cva6.vector_mux_files(work)
+                self.assertEqual(listing.read_text(), f"first.sv\n{rewritten.name}\nlast.sv\n")
+                self.assertEqual(rewritten.read_text(), expected)
+                self.assertEqual(source.read_text(), original)
+                self.assertEqual(manifest.read_text(), order)
+                with patch.object(cva6, "MUX_SHA256", "stale"), self.assertRaises(ValueError):
+                    cva6.vector_mux_files(work)
+                manifest.write_text(order * 2)
+                with self.assertRaises(ValueError):
+                    cva6.vector_mux_files(work)
+                source.write_text("changed")
+                with self.assertRaisesRegex(ValueError, "CSR source"):
+                    cva6.vector_mux_files(work)
