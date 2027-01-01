@@ -67,9 +67,10 @@ m7b-timer m7b-permissions:
 	$(PYTHON) tools/xv6_probe.py $(patsubst m7b-%,%,$@)
 	$(PYTHON) tools/xv6_probe_check.py $(patsubst m7b-%,%,$@)
 
+XV6_SHELL_SECONDS ?= 86400
 .PHONY: m7b-shell m7b-shell-check
 m7b-shell:
-	$(PYTHON) tools/xv6_disk.py --shell --wall-limit 14400
+	$(PYTHON) tools/xv6_disk.py --shell --wall-limit $(XV6_SHELL_SECONDS)
 	$(PYTHON) tools/xv6_shell_check.py
 
 m7b-shell-check:

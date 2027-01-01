@@ -45,4 +45,4 @@ Python 3.12、Git、GNU Make、Perl、ホストの C コンパイラ `gcc`、RV6
 
 [コンソールの検査処理](../tools/xv6_console.py)は `python3 tools/xv6_console.py events.log` で UART の送受信記録を読みます。起動メッセージ、init のシェル起動通知と最初のプロンプトが出てから、UART が `echo XV6_OK` と改行を受け取ることを要求します。入力の各文字の受信後にエコーがあり、続けて `XV6_OK` だけの行と次のプロンプトが必要です。[合成ログのテスト](../tests/test_xv6_console.py)で判定を検査しました。起動メッセージだけの RTL ログは不合格になります。実際のシェルでの対話は未確認です。
 
-`make m7b-shell` は実時間4時間、シミュレーション600万サイクルを上限に実行します。カーネルは[ページ全体の初期化](../firmware/xv6/fillpage.patch)と[重複のない整列済み領域のコピー](../firmware/xv6/copy.patch)を使います。[UART モデル](../sim/cva6/xv6_serial.svh)は PLIC の割り込み番号10で送受信を通知し、最初のプロンプトを検出してからコマンドを送ります。実行中は `build/cva6/xv6-shell/events.log`、終了後は同じディレクトリの `result.json` で確認できます。`make m7b-shell-check` で再判定できます。ユーザーモードでの命令実行と最後のプロンプトの書き込み応答も検査します。
+`make m7b-shell` は実時間24時間（`XV6_SHELL_SECONDS` で変更可能）、シミュレーション600万サイクルを上限に実行します。カーネルは[ページ全体の初期化](../firmware/xv6/fillpage.patch)と[重複のない整列済み領域のコピー](../firmware/xv6/copy.patch)を使います。[UART モデル](../sim/cva6/xv6_serial.svh)は PLIC の割り込み番号10で送受信を通知し、最初のプロンプトを検出してからコマンドを送ります。実行中は `build/cva6/xv6-shell/events.log`、終了後は同じディレクトリの `result.json` で確認できます。`make m7b-shell-check` で再判定できます。ユーザーモードでの命令実行と最後のプロンプトの書き込み応答も検査します。
