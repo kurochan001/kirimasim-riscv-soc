@@ -40,8 +40,13 @@ We verified Ibex M0–M6 and CVA6 M7a-1 through M7a-7 in kirimasim. On Ibex, Fre
 
 - Follow the [Ibex run guide](docs/IBEX.md) and run `make regress` for M0–M3, then `make m4 m5 m6` for communication and fault injection.
 - Follow the [CVA6 run guide](docs/CVA6.md) and run `make m7a-1` for the first fetch and `make m7a-2` for the fixed RV64 test. Run `make m7a-3` for AXI bursts, byte enables and atomic operations. Run `make m7a-4` for privilege transitions and PMP. Separate trap entries use a [simulation workaround](docs/CVA6.md#trap-vector-selection). Run `make m7a-5` for Sv39 remapping and instruction, load and store page faults. Run `make m7a-6` for time reads, timer forwarding, PLIC and UART tests. Compare the two platforms with `make m7a-7`.
-- [RV64 Linux on QEMU](docs/LINUX.md) has reached an interactive shell. Run `make linux-console` for a local session.
 - Run `make m7b-build` to create the [xv6 kernel and RAM disk](docs/XV6.md). Run `make m7b-banner` to check the first xv6 UART output in kirimasim. The isolated kernel tests are `make m7b-timer` and `make m7b-permissions`.
+
+### 64-bit Linux shell in QEMU
+
+This screenshot shows the virtual serial console during the [QEMU boot test](docs/LINUX.md#software-check-in-qemu). The BusyBox shell returned `riscv64` for `uname -m` and displayed the `#` prompt after each command. Run `make linux-console` to try it locally.
+
+![QEMU console showing the BusyBox shell reporting riscv64, Linux 6.18.71-0-lts and PID 1, followed by SOC_OK_786632 and a fresh prompt](docs/images/qemu-rv64-linux-shell.png)
 
 ## Run the repository checks
 
