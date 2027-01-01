@@ -1,0 +1,151 @@
+{
+  "backend": "Verilator 5.054 2026-11-01 rev vUNKNOWN-built20261101",
+  "build": [
+    "verilator",
+    "--binary",
+    "-j",
+    "6",
+    "--top-module",
+    "linux_tb",
+    "--timescale",
+    "1ns/1ps",
+    "-DSYNTHESIS",
+    "-DCVA6_TIMER",
+    "-DCVA6_IO",
+    "-DCVA6_PLATFORM",
+    "-DCVA6_TIMER_DIV10",
+    "-Wno-fatal",
+    "-I../../../sim/cva6",
+    "-f",
+    "vector_mux.f",
+    "../../../sim/cva6/linux_tb.sv"
+  ],
+  "checker_sha256": "c721b581dc68856bdc372c58074ede82c6754fea8cf07e26230cb70ba6cdc394",
+  "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, 128 MiB, one tick per ten cycles",
+  "cycles": {
+    "OpenSBI": 293,
+    "payload": 4405865,
+    "reset": 269,
+    "stop": 593075197
+  },
+  "host": {
+    "cpu_seconds": 4206.492,
+    "note": "One thread. Other workloads were running. The trace was compressed through a FIFO during the run.",
+    "wall_seconds": 8150.05
+  },
+  "image": {
+    "archive_sha256": "3b7a5e78c65f751c38a37e4b97b2cf79ad9cd72bbcd8796a06fbecf335368c79",
+    "flags": [
+      "LLVM=1",
+      "PLATFORM=generic",
+      "PLATFORM_RISCV_XLEN=64",
+      "PLATFORM_RISCV_ISA=rv64imafdc_zicsr_zifencei",
+      "REPRODUCIBLE=y",
+      "FW_DYNAMIC=n",
+      "FW_JUMP=n",
+      "FW_PAYLOAD=y",
+      "FW_TEXT_START=0x80000000",
+      "FW_PAYLOAD_OFFSET=0x200000",
+      "FW_PAYLOAD_FDT_OFFSET=0x2200000",
+      "FW_PAYLOAD_PATH=Image"
+    ],
+    "inputs": {
+      "build/linux/build.json": "1e3044598c777914664527c9c77cb5b9c5016201e6d002a774886c555e395d34",
+      "firmware/linux/reset.S": "b1b19022306739470778ba0792ffd1e929cfdc14490501489f0da0d995471f6d",
+      "firmware/linux/virt.dts": "ba8993f58881057bc25fcbb192076637fa7dbe9668b3b204d9cc748a1dddff77",
+      "tools/linux_boot.py": "78e5f2d1f7f9d2ce447ae2a29d1edf29fd569529c1de7abbb41006284b888b96"
+    },
+    "opensbi": "https://codeload.github.com/riscv-software-src/opensbi/tar.gz/fe80d69f84c27748957a0d1efc7a10239ce6a2f6",
+    "outputs": {
+      "build/linux/firmware.bin": "c740c376daa9582b8a9d17413064def628cd53ca72b0f149166e44315db14974",
+      "build/linux/initramfs.cpio": "4ec03f2cad91a1c4df3808473d3902f014db03f246aa702f43919d5c7ef784fe",
+      "build/linux/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
+      "build/linux/virt.dtb": "81e5682837b1e947753e063738e3661c72e67c5e7d82225019ea76d1c25ed5f1"
+    },
+    "payload_sha256": "6d9e6a90c9689276f260263e4288e8127bb0f432902fdf36f63600084ff0edc6",
+    "payload_span": 22904832,
+    "regions": {
+      "firmware.bin": "0x80000000",
+      "initramfs.cpio": "0x84000000",
+      "reset.bin": "0x82100000",
+      "virt.dtb": "0x82200000"
+    },
+    "test": "linux",
+    "tools": {
+      "clang": "Homebrew clang version 23.1.8",
+      "dtc": "Version: DTC 1.8.1",
+      "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+      "ld.lld": "Homebrew LLD 23.1.8 (compatible with GNU linkers)"
+    }
+  },
+  "last_event": "SOC_OK_237134 and next prompt",
+  "not_checked": [
+    "register state at kernel entry",
+    "a complete audit for unexpected traps"
+  ],
+  "outputs": {
+    "events.log": "9effca9ae4d060b7a31599cfe92d1fbc9e5d57c89112541ec5a66497d9df72a3",
+    "trace_hart_0.dasm": "b995391fc48f19eac55891179a0acbff8cddc30ea6a763d00d5a5b8d5652eb63"
+  },
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "run": "../obj_dir/Vlinux_tb",
+  "scope": "Verilator run of the RTL and image prepared for kirimasim. It does not count toward M8 through M10, which require kirimasim.",
+  "source_run_inputs": {
+    "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+    "build/cva6/linux/commands.hex": "f35294a8199d98f59f13ca66235e740cbbd11527b16358e8e5b8d615f5ad8935",
+    "build/cva6/linux/csr_vector_mux.sv": "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b",
+    "build/cva6/linux/ram.hex": "6a82fd2283632ccafab9a50bb599144c150f4422b96df49a9243120efb6e3da8",
+    "build/cva6/linux/vector_mux.f": "661c295e1bcf9cea38a817cbd921dbd2f4f9d7fc22429df20eff65b80e738fec",
+    "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+    "sim/cva6/config.svh": "99e68a890d821f995a1bad0d64d15549e5726e4a4350e49709495aac20871b4a",
+    "sim/cva6/linux_bus.svh": "956c737e6045216999aa27d99a9ca1a30a5086f381c27e55a3043db3c79359ba",
+    "sim/cva6/linux_devices.svh": "7a0626b7fa982ee48b408f70f05410a7324957fe68c2a40e9bfff649edbd8a9a",
+    "sim/cva6/linux_tb.sv": "1223dc3781c8dd0878455b7a2d50f571c565e6f8d6cfcc329c97e4e3566252e0",
+    "tools/cva6.py": "96b101c3bda604941c57b5fa4d8fae87427eae97a6275ff47120d672635a1fc9",
+    "tools/linux_qemu.py": "ed0af0e951f4d031d08ca4d19f23a3414f93348b3dc9de77e2ea4c91a1568378",
+    "tools/linux_rtl.py": "a7c7aa7f35207110d019e4af02485724cf9ab4775f1599addb1207e3d4570eac",
+    "tools/sim_common.py": "c213de84270e0e6f205f526672fbae74ebd6519deaf0caac39240b63d4b61a85"
+  },
+  "timer_edges": 9968,
+  "timer_interrupts": {
+    "deadline_already_past": {
+      "count": 1,
+      "cycle": 189172018,
+      "delay_ticks": 33
+    },
+    "median_spacing_cycles_from_222462445": 100000,
+    "rises": 4984
+  },
+  "token": "237134",
+  "trace": {
+    "bytes": 26184990797,
+    "first_user_cycle": 585710525,
+    "instructions": {
+      "M": 39635091,
+      "S": 338835079,
+      "U": 181819
+    },
+    "stored_as": "trace_hart_0.dasm.zst",
+    "stored_sha256": "f8951d4b0fdeb7fc5be88a4c1d06c549935ffecacccb07d51174fd6f90b7582b"
+  },
+  "uart_start_cycles": {
+    "Initialise system trusted keyrings": 197492944,
+    "Key type .fscrypt registered": 580719978,
+    "Key type asymmetric registered": 413573776,
+    "LINUX_PID1_OK": 585885466,
+    "Linux version": 8036120,
+    "Loading compiled-in X.509 certificates": 547731162,
+    "SCSI subsystem initialized": 151760778,
+    "SOC_OK_237134 response": 592915568,
+    "VFS: Disk quotas": 92576766,
+    "first prompt": 588127617,
+    "last prompt ends": 593075196,
+    "riscv64 response": 590616368
+  },
+  "working_directory": "build/cva6/diagnostic/linux"
+}

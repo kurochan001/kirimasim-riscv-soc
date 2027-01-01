@@ -14,7 +14,7 @@
   "method": "UART and MTIP events come from events.log. Instruction counts come from the complete trace_hart_0.dasm. Handler work starts at the supervisor trap entry 0xffffffff808bcdb8 and ends at SRET.",
   "runs": {
     "one_clock_per_tick": {
-      "working_directory": "build/cva6/diagnostic/linux",
+      "working_directory": "build/cva6/diagnostic/linux-one-clock",
       "uart_start_cycles": {
         "Linux version": 8036120,
         "VFS: Disk quotas": 97911258,

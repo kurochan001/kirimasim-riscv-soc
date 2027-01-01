@@ -163,13 +163,44 @@ S-mode at `0x80200000` at cycle 4,405,865 and printed its early kernel
 messages. These counts belong to Verilator. The tracer and testbench
 counters differ by one cycle at reset.
 
+### Linux reaches the shell in Verilator
+
+**On January 1, 2027, Linux in Verilator ran from reset to the shell
+responses.** With `mtime` advancing once every ten clocks, PID 1 printed
+`LINUX_PID1_OK` and the BusyBox shell answered both commands sent over the
+UART. The RTL and RAM were those prepared for kirimasim. This is a Verilator
+result and does not count toward [M8 through M10](PLAN.md#linux). See the
+[record](results/linux-verilator.json).
+
+| Observation | Cycle |
+| --- | ---: |
+| `0x80200000` executed in S-mode | 4,405,865 |
+| `Linux version` printed | 8,036,120 |
+| `SCSI subsystem initialized` printed | 151,760,778 |
+| `Key type .fscrypt registered` printed | 580,719,978 |
+| First user-mode instruction | 585,710,525 |
+| `LINUX_PID1_OK` printed | 585,885,466 |
+| `riscv64` printed in answer to `uname -m` | 590,616,368 |
+| `SOC_OK_237134` printed | 592,915,568 |
+| Last prompt write acknowledged, run ended | 593,075,197 |
+
+The simulation took 8,150 seconds (about 2 hours 16 minutes) on a Mac that was
+also running other work. Of the 4,984 timer interrupts, one had a deadline that
+was already past when it was programmed, by 33 ticks (3.3 µs). The run passed
+the check in `tools/linux_diagnostic.py`. Register state at kernel entry and the
+absence of unexpected traps were not checked for this run.
+
+The instruction trace expands to about 26 GB, so it is stored compressed as
+`trace_hart_0.dasm.zst`. Repeating the check with `--check-only` needs the
+expanded `trace_hart_0.dasm`.
+
 ### Timer interrupts stall the Linux diagnostic
 
 **With one timer tick per clock, Linux in Verilator never got out of timer
 interrupt handling.** With the same RAM and `mtime` advancing once every ten
-clocks, the boot went further. Both runs ended partway and neither executed
-a user-mode instruction. The [record](results/linux-verilator-timer.json)
-covers both.
+clocks, the boot went further. Both runs in the table ended partway and neither
+executed a user-mode instruction. The
+[record](results/linux-verilator-timer.json) covers both.
 
 | Observation (cycle) | One clock per tick | Ten clocks per tick |
 | --- | ---: | ---: |
@@ -195,19 +226,24 @@ Linux runs now use the ten-clock setting. The
 [shared configuration](../sim/cva6/config.svh) enables it only when
 `CVA6_TIMER_DIV10` is defined, so the SBI, M7a and xv6 tests are unchanged.
 The preprocessed source matches the one used for the ten-clock run above. A
-small testbench in kirimasim confirmed one tick every ten clocks. Booting
-Linux with this setting remains unverified in kirimasim.
+small testbench in kirimasim confirmed one tick every ten clocks. Verilator has
+since [reached the shell](#linux-reaches-the-shell-in-verilator) with this
+setting. Its UART and timer events match the experiment in the table through
+cycle 270 million. Booting Linux with this setting remains unverified in
+kirimasim.
 
 ### Expected run time
 
 Earlier kirimasim runs advanced about 230 cycles per second in the VM and
 about 500 in native mode including compilation, with other tests running at
 the same time. At those rates, 72 hours in the VM covers about 59 million
-cycles and seven days in native mode about 300 million. The ten-clock
-Verilator run had not printed the PID 1 marker after 270 million cycles.
+cycles and seven days in native mode about 300 million. Verilator needed about
+586 million cycles to reach the PID 1 marker and 593 million to finish the shell
+exchange. **Covering the same cycles in kirimasim would take about 14 days in
+native mode or 30 days in the VM, so neither default limit is enough.**
 
 The native instruction logs took about 730 MB for 4.4 million cycles. At the
-same density, 270 million cycles would need about 45 GB.
+same density, reaching the end of the shell exchange would need about 98 GB.
 
 ### Extending the native run
 
