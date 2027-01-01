@@ -27,6 +27,8 @@ Set `KIRIMASIM` as in the [CVA6 guide](CVA6.md). Run `make m7b-banner` and repea
 
 Inspect `build/cva6/xv6-disk/events.log` for the snapshot markers. Once `run.json` is present, `make m7b-disk-check` repeats the [host checks](../tools/xv6_disk_check.py) without launching the simulator. They require the right order of kernel calls, a live Sv39 root, sequential addresses and S-mode loads, three matching SHA-256 hashes, no AXI writes to the reservation and a zero exit. An early snapshot alone does not establish disk integrity after paging.
 
+The [physical snapshots](results/xv6-kinit.json) from cycles 6,700 and 258,690 both match all 524,288 bytes of the original filesystem. The retired S-mode calls bracketed `kinit()`, with no AXI write to the disk through the second marker. Once both snapshots exist, `python3 tools/xv6_disk_check.py --snapshots-only` verifies this phase even while later stages run. It leaves the mapped check and the overall verdict open.
+
 ## Isolated kernel probes
 
 Run `make m7b-timer` and `make m7b-permissions`. To repeat a case with a different seed, run `python3 tools/xv6_probe.py timer --seed 73` followed by `python3 tools/xv6_probe_check.py timer`. Substitute `permissions` for both case names. Each probe uses a fresh xv6 tree, a filesystem with no user executables, and the same direct-vector workaround as the banner test. These probes stop before the scheduler.

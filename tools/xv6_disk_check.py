@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Verify the live physical snapshots and xv6's retired Sv39 loads."""
 
+import argparse
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -83,18 +84,66 @@ def event_cycles(lines):
     return dict(before=marks[0], after=marks[1], exit=marks[2])
 
 
+def checkpoint(lines, commits, symbols):
+    """Read only complete log prefixes, even if the simulation is still running."""
+    cycles = []
+    for line in lines:
+        if line.startswith("AXI aw "):
+            require(int(line.split()[4], 16) < PHYSTOP, "early disk write")
+        if line.startswith("XV6 snapshot "):
+            _, _, cycle, stage = line.split()
+            require(int(stage) == len(cycles) + 1, "wrong checkpoint number")
+            cycles.append(int(cycle))
+            if len(cycles) == 2:
+                break
+    require(len(cycles) == 2 and 0 < cycles[0] < cycles[1], "missing physical snapshot")
+    order = []
+    for line in commits:
+        fields = line.split()
+        pc = int(fields[1], 16)
+        if pc in (symbols["snapshot"], symbols["kinit"]):
+            require(fields[0] == "1", "checkpoint outside supervisor mode")
+            order.append("kinit" if pc == symbols["kinit"] else "snapshot")
+            if len(order) == 3:
+                break
+    require(order == ["snapshot", "kinit", "snapshot"], "wrong allocator call order")
+    return {"before": cycles[0], "after": cycles[1]}
+
+
+def verify_inputs(result):
+    firmware = result["firmware"]
+    require(result["test"] == "xv6-disk", "wrong kernel test")
+    for section in (result["inputs"], firmware["inputs"]):
+        require(hashes(ROOT / p for p in section) == section, "changed source")
+    for file, key in (("fs.img", "fs"), ("ram.hex", "image"), ("kernel.elf", "kernel")):
+        require(digest(WORK / file) == firmware[key + "_sha256"], "changed firmware")
+    return firmware
+
+
+def check_snapshots():
+    result = load(WORK / "inputs.json")
+    firmware = verify_inputs(result)
+    with (WORK / "events.log").open() as lines, (WORK / TRACE).open() as commits:
+        result["snapshot_cycles"] = checkpoint(lines, commits, firmware["probe_symbols"])
+    for stage in ("before", "after"):
+        with (WORK / (stage + ".hex")).open() as stream:
+            result[stage] = snapshot_hash(stream)
+        require(result[stage] == firmware["fs_sha256"], stage + " kinit: wrong disk")
+    result.update(last_event="physical disk unchanged across kinit", scope="physical snapshots only",
+                  mapped_disk="unverified", checker_sha256=digest(Path(__file__)))
+    save(WORK / "snapshots.json", result)
+    print(result["last_event"], result["snapshot_cycles"])
+    return 0
+
+
 def check():
     run = load(WORK / "run.json")
-    firmware = run["firmware"]
     result = {**run, "verdict": "FAIL", "checker_sha256": digest(Path(__file__))}
     try:
         require(not run["host_timeout"] and run["returncode"] == 0, "simulation failed or timed out")
-        for section in (run["inputs"], firmware["inputs"]):
-            require(hashes(ROOT / p for p in section) == section, "changed source")
+        firmware = verify_inputs(run)
         require(hashes(WORK / name for name in ("events.log", TRACE, "before.hex", "after.hex"))
                 == run["outputs"], "changed output")
-        for file, key in (("fs.img", "fs"), ("ram.hex", "image"), ("kernel.elf", "kernel")):
-            require(digest(WORK / file) == firmware[key + "_sha256"], "changed firmware")
         with (WORK / "events.log").open() as stream:
             result["cycles"] = event_cycles(stream)
         for stage in ("before", "after"):
@@ -113,4 +162,9 @@ def check():
 
 
 if __name__ == "__main__":
-    sys.exit(check())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--snapshots-only", action="store_true")
+    try:
+        sys.exit(check_snapshots() if parser.parse_args().snapshots_only else check())
+    except (OSError, ValueError, IndexError, KeyError) as exc:
+        sys.exit(str(exc))

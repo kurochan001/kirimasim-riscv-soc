@@ -27,6 +27,8 @@ Python 3.12、Git、GNU Make、Perl、ホストの C コンパイラ `gcc`、RV6
 
 進捗は `build/cva6/xv6-disk/events.log` の snapshot 行で確認できます。`run.json` ができたら `make m7b-disk-check` で[ホスト側の検査](../tools/xv6_disk_check.py)を再実行できます。カーネルの関数呼び出し順、Sv39 の有効なルート、S モードでの連続アドレスの読み出し、3か所の SHA-256 一致、予約領域への AXI 書き込みがないこと、終了コード 0 を検査します。初期化前の一致だけでは合格になりません。
 
+6,700 サイクル目と 258,690 サイクル目の[物理 RAM の記録](results/xv6-kinit.json)は、いずれも元のファイルシステムの全 524,288 バイトと一致しました。S モードで2回の記録の間に `kinit()` を実行し、2回目の記録までにディスクへの AXI 書き込みはありませんでした。両方の記録があれば `python3 tools/xv6_disk_check.py --snapshots-only` で後続の実行中にもこの区間を検査できます。ページング有効化後の照合と試験全体の合否は別に確認します。
+
 ## カーネル単体の試験
 
 `make m7b-timer` と `make m7b-permissions` を実行します。別のシードで繰り返す場合は `python3 tools/xv6_probe.py timer --seed 73` に続けて `python3 tools/xv6_probe_check.py timer` を実行します。権限試験では両方の `timer` を `permissions` に置き換えます。試験ごとに xv6 を展開し、ユーザー実行ファイルを含まないディスクを作ります。起動メッセージの試験と同じ例外入口の回避策を使い、スケジューラが動く前に終了します。

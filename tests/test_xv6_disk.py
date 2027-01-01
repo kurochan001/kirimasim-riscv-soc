@@ -57,3 +57,11 @@ class DiskAudit(unittest.TestCase):
                        ["AXI aw 60 11 0000000080080000 0 3 0 00", *self.events]):
             with self.assertRaises(ValueError):
                 check.event_cycles(events)
+
+    def test_physical_prefix_during_run(self):
+        cycles = check.checkpoint(self.events[:-1] + ["AXI aw "], self.trace[:3] + ["1 "], self.labels)
+        self.assertEqual(cycles, {"before": 25, "after": 50})
+        for events, trace in [(self.events[:-2], self.trace), (self.events, self.trace[1:]),
+                              (["AXI aw 10 11 80080000 0 3 0 00", *self.events], self.trace)]:
+            with self.assertRaises(ValueError):
+                check.checkpoint(events, trace, self.labels)
