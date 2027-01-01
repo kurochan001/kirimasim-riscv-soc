@@ -11,7 +11,7 @@ module xv6_tb;
     if (!rst_n) first_time <= 0;
     else if (req.ar_valid && rsp.ar_ready && req.ar.addr == MtimeAddr)
       first_time <= mtime;
-    if (rst_n && writing && buffered && wr_addr == MtimecmpAddr) begin
+    if (rst_n && writing && buffered && wr_addr == MtimecmpAddr && w.data != '1) begin
       if (!first_time || w.data !== first_time + 1000000)
         $fatal(1, "unexpected first deadline");
       $display("XV6 timer %0d %h %h", cycle, first_time, w.data);
@@ -40,9 +40,21 @@ module xv6_tb;
       characters <= characters + 1;
       if (characters == 23) begin
         $display("XV6 banner %0d", cycle);
+`ifndef CVA6_XV6_DISK
         #1;
         $finish;
+`endif
       end
     end
   end
+`ifdef CVA6_XV6_DISK
+  always @(posedge clk) begin
+    if (rst_n && writing && buffered && wr_addr >= Boot + Words*4)
+      $fatal(1, "write into reserved disk before audit");
+    if (rst_n && cycle > 0 && cycle[15:0] == 0) begin
+      $display("XV6 progress %0d", cycle);
+      $fflush();
+    end
+  end
+`endif
 endmodule

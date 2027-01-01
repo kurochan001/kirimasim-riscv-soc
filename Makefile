@@ -53,3 +53,11 @@ m7b-build:
 .PHONY: m7b-banner
 m7b-banner:
 	$(PYTHON) tools/xv6_run.py
+
+.PHONY: m7b-disk m7b-disk-check
+m7b-disk:
+	$(PYTHON) tools/xv6_disk.py
+	$(PYTHON) tools/xv6_disk_check.py
+
+m7b-disk-check:
+	$(PYTHON) tools/xv6_disk_check.py

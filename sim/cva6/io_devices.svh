@@ -25,9 +25,16 @@ wire [63:0] io_addr = req.ar.addr;
 wire io_read = io_addr == Claim || io_addr == Uart || io_addr == Uart+5;
 wire plic_aw = req.aw.addr == Claim || req.aw.addr == PriorityReg ||
                req.aw.addr == Threshold || req.aw.addr == EnableReg;
-wire io_aw = plic_aw || req.aw.addr == Uart || req.aw.addr == Uart+1 || req.aw.addr == Uart+3 ||
+`ifdef CVA6_XV6_DISK
+localparam logic [63:0] Snapshot = 64'h1000_0010;
+wire snapshot_aw = req.aw.addr == Snapshot;
+wire snapshot_write = aw.addr == Snapshot;
+`else
+wire snapshot_aw = 0, snapshot_write = 0;
+`endif
+wire io_aw = snapshot_aw || plic_aw || req.aw.addr == Uart || req.aw.addr == Uart+1 || req.aw.addr == Uart+3 ||
              (Xv6 && req.aw.addr == Uart+2);
-wire io_write = aw.addr >= PriorityReg && aw.addr < Exit;
+wire io_write = snapshot_write || (aw.addr >= PriorityReg && aw.addr < Exit);
 wire [2:0] io_ar_size = io_addr == Claim ? 3'd2 : 3'd0;
 `ifdef CVA6_PLATFORM
 // The original HELLO64 image writes a full XLEN diagnostic character.
@@ -37,8 +44,8 @@ wire console_write = !Xv6 && wr_addr == Uart && aw.size == 3;
 `else
 wire console_aw = 0, console_write = 0;
 `endif
-wire [2:0] io_aw_size = console_aw ? 3'd3 : plic_aw ? 3'd2 : 3'd0;
-wire [7:0] io_be = console_write ? 8'hff : (wr_addr < Uart ? 8'h0f : 8'h01) << wr_addr[2:0];
+wire [2:0] io_aw_size = (console_aw || snapshot_aw) ? 3'd3 : plic_aw ? 3'd2 : 3'd0;
+wire [7:0] io_be = (console_write || snapshot_write) ? 8'hff : (wr_addr < Uart ? 8'h0f : 8'h01) << wr_addr[2:0];
 wire [31:0] io_payload = w.data >> (8*wr_addr[2:0]);
 wire [63:0] io_value = io_addr == Claim ? {32'd10, 32'd0} :
     io_addr == Uart+5 ? ((64'h60 | rx_full) << 40) : 64'ha5;
@@ -78,6 +85,17 @@ always @(posedge clk) begin
         if (writing && buffered && io_write) begin
             if (w.strb !== io_be) $fatal(1, "device strobe");
             case (wr_addr)
+`ifdef CVA6_XV6_DISK
+                Snapshot: begin
+                    case (w.data)
+                        1: $writememh("before.hex", ram, Words/2, Words-1);
+                        2: $writememh("after.hex", ram, Words/2, Words-1);
+                        default: $fatal(1, "invalid checkpoint");
+                    endcase
+                    $display("XV6 snapshot %0d %0d", cycle, w.data);
+                    $fflush();
+                end
+`endif
                 PriorityReg: source_priority <= io_payload[2:0];
                 EnableReg: enabled <= io_payload[10];
                 Threshold: threshold_value <= io_payload[2:0];

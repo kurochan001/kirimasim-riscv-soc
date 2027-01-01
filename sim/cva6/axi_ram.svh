@@ -4,7 +4,11 @@
 localparam logic [63:0] Exit = 64'h1000_0008;
 `ifdef CVA6_XV6
 localparam int Words = 131072;
+`ifdef CVA6_XV6_DISK
+localparam int CycleLimit = 3000000;
+`else
 localparam int CycleLimit = 65536;
+`endif
 localparam bit WordSwap = 1;
 `else
 localparam int Words = 8192;

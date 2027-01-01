@@ -1,0 +1,31 @@
+--- a/kernel/main.c
++++ b/kernel/main.c
+@@ -16,9 +16,14 @@
+     printk("\n");
+     printk("xv6 kernel is booting\n");
+     printk("\n");
++    extern void snapshot(uint64);
++    extern void read_disk(void);
++    snapshot(1);
+     kinit();            // physical page allocator
++    snapshot(2);
+     kvminit();          // create kernel page table
+     kvminithart();      // turn on paging
++    read_disk();
+     procinit();         // process table
+     trapinit();         // trap vectors
+     trapinithart();     // install kernel trap vector
+--- a/kernel/string.c
++++ b/kernel/string.c
+@@ -5,6 +5,11 @@
+ memset(void *dst, int c, uint n)
+ {
+   char *cdst = (char *)dst;
++  if (n == 4096 && ((uint64)dst & 7) == 0) {
++    extern void fillpage(void *, int);
++    fillpage(dst, c);
++    return dst;
++  }
+   int i;
+   for (i = 0; i < n; i++) {
+     cdst[i] = c;
