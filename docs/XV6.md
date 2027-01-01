@@ -29,6 +29,8 @@ Inspect `build/cva6/xv6-disk/events.log` for the snapshot markers. Once `run.jso
 
 The [physical snapshots](results/xv6-kinit.json) from cycles 6,700 and 258,690 both match all 524,288 bytes of the original filesystem. The retired S-mode calls bracketed `kinit()`, with no AXI write to the disk through the second marker. Once both snapshots exist, `python3 tools/xv6_disk_check.py --snapshots-only` verifies this phase even while later stages run. It leaves the mapped check and the overall verdict open.
 
+The [completed disk probe](results/xv6-disk.json) read all 65,536 words through the Sv39 mapping in S-mode with `satp=0x800000000008007f`. The 524,288 bytes matched `fs.img` and both snapshots. No AXI write entered the reserved range. The probe exited with code 0 at cycle 670,746 after 3,547 seconds of host time. It stopped before `init`.
+
 ## Isolated kernel probes
 
 Run `make m7b-timer` and `make m7b-permissions`. To repeat a case with a different seed, run `python3 tools/xv6_probe.py timer --seed 73` followed by `python3 tools/xv6_probe_check.py timer`. Substitute `permissions` for both case names. Each probe uses a fresh xv6 tree, a filesystem with no user executables, and the same direct-vector workaround as the banner test. These probes stop before the scheduler.
