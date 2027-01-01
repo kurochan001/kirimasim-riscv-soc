@@ -54,4 +54,4 @@ The [policy checker](../.github/scripts/check_ai_policy.py) exits with 0 on succ
 
 The policy script and workflow come from [kirimasim-bench](https://github.com/kurochan001/kirimasim-bench/tree/b7fa802500d20eff0cac44a2159b1ba0537c25d2/.github). The license and reading copies match [kirima-lint](https://github.com/kurochan001/kirima-lint/tree/f6cbebcee424ef0e24913c2c3366d2e127efec9c). The [policy tests](../tests/test_policy.py) create a disposable Git repository to verify range selection and detection of malformed trailers in intermediate commits.
 
-After [M0](PLAN.md#ibex), the plan is to add short tests for success, nonzero exit and timeout. Full xv6 and Linux boots will run separately after measuring elapsed time and memory use.
+The [Ibex unit tests](../tests/test_ibex.py) exercise image generation and verdicts using synthetic inputs. Run the [RTL regression](IBEX.md) separately. Full xv6 and Linux boots will run separately after measuring elapsed time and memory use.

@@ -6,7 +6,7 @@
 
 ### Can I boot an OS from this repository today?
 
-The project is at the planning stage. A passing repository check does not establish that a CPU ran any instructions. The first planned [Ibex test](PLAN.md#ibex) runs a small program directly from RAM. FreeRTOS, xv6 and Linux each have separate acceptance tests in the plan.
+OS boots remain unverified. [Run M0](IBEX.md) to exercise the Ibex CPU. A passing repository check does not establish that a CPU ran any instructions. The first [Ibex test](PLAN.md#ibex) runs a small program directly from RAM. FreeRTOS, xv6 and Linux each have separate acceptance tests in the plan.
 
 ### What will kirimasim actually simulate?
 

@@ -8,7 +8,7 @@
 [![AI 方針の検査](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml?query=branch%3Amain)
 [![Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
-[![計画段階](https://img.shields.io/badge/status-planning-875400)](docs/PLAN.ja.md)
+[![Ibex M0 確認済み](https://img.shields.io/badge/Ibex-M0%20verified-276749)](docs/PLAN.ja.md)
 [![対象シミュレータ kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
 [![Ibex RV32 の目標は FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.ja.md#freertos)
 [![CVA6 RV64 の目標は xv6 と Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.ja.md#linux)
@@ -33,7 +33,7 @@
 
 最終目標は、[kirimasim](https://github.com/kurochan001/kirimasim) で **CVA6 の RTL を動かし、64bit Linux を起動して UART 経由でコマンドを実行すること**です。まず小規模な Ibex で、タイマ割り込みによって FreeRTOS の実行タスクが切り替わることを確認します。
 
-**現在は計画段階です。** このリポジトリにはまだ SoC 本体、ファームウェアのビルド環境、起動実績はありません。以下はすべて未達の目標です。
+**Ibex M0 を kirimasim で確認しました。** [実行手順と記録](docs/IBEX.ja.md)に沿って `make m0` を実行すると、バス単体、`HELLO`、非ゼロ終了、無限ループを検証できます。OS の起動は未確認です。
 
 ## 手元で実行できる検査
 
@@ -43,7 +43,7 @@ Git と Python 3.12 を用意し、リポジトリのルートで実行します
 python3 tools/local_ci.py
 ```
 
-日英のリンク、ライセンス、AI 方針、工程の対応、[Ibex の計算例](docs/ARCHITECTURE.ja.md#ibex)を検査します。現段階で CI が確認するのはリポジトリの整合性です。RTL シミュレーションと OS 起動は今後の検証項目です。[検査内容と失敗時の対処](docs/CI.ja.md)
+日英のリンク、ライセンス、AI 方針、工程の対応、[Ibex の計算例](docs/ARCHITECTURE.ja.md#ibex)を検査します。イメージ生成と合否判定の単体テストも含みます。RTL シミュレーションは別に実行します。[検査内容と失敗時の対処](docs/CI.ja.md)
 
 ## 何ができれば合格か
 
@@ -70,7 +70,7 @@ flowchart TD
 
 M1 完了後は、FreeRTOS の開発と並行して [CVA6 の最小構成](docs/PLAN.ja.md#cva6)を立ち上げ、実効速度を測ります。M7a の全工程が通れば、xv6 と Linux は独立して進められます。Linux の初期ファイルシステムはカーネルに組み込みます。
 
-最初の作業は [M0 の立ち上げ手順](docs/PLAN.ja.md#ibex)です。[合否判定と回帰試験](docs/PLAN.ja.md#検証)、[既存の性能測定の適用範囲](docs/PLAN.ja.md#性能)も参照してください。
+[Ibex の再現手順](docs/IBEX.ja.md)を用意しています。[合否判定と回帰試験](docs/PLAN.ja.md#検証)、[既存の性能測定の適用範囲](docs/PLAN.ja.md#性能)も参照してください。
 
 ## ライセンス
 

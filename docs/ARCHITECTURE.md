@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [日本語](ARCHITECTURE.ja.md) · [Development plan](PLAN.md) · [Glossary](GLOSSARY.md)
 
-**Design proposal.** This guide follows a memory access, an interrupt and a boot through the planned RTL. The repository has no SoC simulation results yet. The [development plan](PLAN.md) defines the acceptance tests.
+**See the [Ibex run record](IBEX.md) for verified behavior.** This guide follows a memory access, an interrupt and a boot through the planned RTL. The [development plan](PLAN.md) defines the acceptance tests.
 
 | Boundary | Ibex, M0–M6 | CVA6, M7–M10 |
 | --- | --- | --- |

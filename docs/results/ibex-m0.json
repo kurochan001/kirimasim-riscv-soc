@@ -1,0 +1,257 @@
+{
+  "date": "2027-01-01",
+  "host": "macOS 27.3 arm64",
+  "reproduce": "make m0",
+  "rtl_manifest": "rtl/ibex/sources.toml",
+  "runs": [
+    {
+      "command": "kirimasim --single-unit --top=bus_tb --state=4 --seed=0 --tier=vm --cache-dir=../cache ../../../sim/ibex/bus_tb.sv ../../../rtl/ibex/soc_bus.sv +cycles=2048",
+      "configuration": "bus",
+      "cycle_limit": 2048,
+      "cycles": null,
+      "errors": [],
+      "events_sha256": "870be3db483d5333ed01c99df3c92d37280344efe1dd9914124931958b5f6d7e",
+      "expected": "PASS",
+      "firmware": null,
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "ff638d8b4e68af4586d20713c4e3fc94c7f04c7911e8ab3280dbb4a893a84473",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "sim/ibex/bus_tb.sv": "60e7b8383e30ff8265012732f7f2bcb2ed46fe6f4b4afb59dd96bae4f13a94b4"
+      },
+      "last_event": "bus PASS",
+      "max_rss_bytes": 36765696,
+      "observed": "PASS",
+      "returncode": 0,
+      "rtl_revision": null,
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "bus",
+      "verdict": "PASS",
+      "wall_seconds": 0.0313,
+      "console": "",
+      "initial_events": [
+        "SOC bus PASS"
+      ]
+    },
+    {
+      "command": "kirimasim --single-unit --top=soc_tb --state=4 --seed=0 --tier=native --cache-dir=../cache ../../../sim/ibex/soc_tb.sv ../../../rtl/ibex/soc_bus.sv [pinned RTL] +cycles=2048",
+      "configuration": "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
+      "cycle_limit": 2048,
+      "cycles": 103,
+      "data_requests": 19,
+      "errors": [],
+      "events_sha256": "5ca34127de2f5ac5413d916344fc76eecc11897f4322128aeff7bae291b5b937",
+      "exit_code": 0,
+      "expected": "PASS",
+      "firmware": {
+        "case": "hello",
+        "command": [
+          "riscv64-elf-gcc",
+          "-march=rv32i",
+          "-mabi=ilp32",
+          "-Os",
+          "-mno-relax",
+          "-msmall-data-limit=0",
+          "-ffreestanding",
+          "-fno-builtin",
+          "-nostdlib",
+          "-T",
+          "../../../firmware/ibex/link.ld",
+          "../../../firmware/ibex/start.S",
+          "../../../firmware/ibex/m0.c",
+          "-o",
+          "firmware.elf"
+        ],
+        "elf_sha256": "ee02d17b355ca0129130c6071e30cbae47837ed1950409fe3ec23c082a0c45f3",
+        "first_word": "00040117",
+        "image_sha256": "12dee6a573b2a3b3c4bb0308328e9ab9407f37c4b849484f598419c19d28e1be",
+        "source_sha256": {
+          "firmware/ibex/link.ld": "9d596d264419f3d250b2408800a888a67dfac9bc893184d7d790460400ec1d96",
+          "firmware/ibex/m0.c": "f1768f9b1635af35183057a2ac3139b833ce227cc9afa26ba17b38687bb406d1",
+          "firmware/ibex/start.S": "decf15b553c5caa1e5118d34c44ade67a1a448647016ca27e0a3cee34f772b60"
+        },
+        "symbols": {
+          "__bss_end": 1048900,
+          "__bss_start": 1048896,
+          "__stack_top": 1310720,
+          "_start": 1048704,
+          "main": 1048768,
+          "ram_ok": 1048840,
+          "scratch": 1048896
+        },
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "ff638d8b4e68af4586d20713c4e3fc94c7f04c7911e8ab3280dbb4a893a84473",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "sim/ibex/soc_tb.sv": "20287e52f8733bd1c3f5260ad0c6d2604ba37d8d4af63f473bf8fd1cac6fd06a"
+      },
+      "instruction_requests": 90,
+      "last_event": "exit 103 00000000 90 19",
+      "last_retired_pc": "0x1000b8",
+      "max_rss_bytes": 425607168,
+      "observed": "PASS",
+      "ram_ok": true,
+      "returncode": 0,
+      "rtl_revision": "404977691e8496126a607dba4398b91b5a770326",
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "hello",
+      "verdict": "PASS",
+      "wall_seconds": 9.1645,
+      "console": "HELLO\n",
+      "initial_events": [
+        "SOC fetch 00100080",
+        "SOC word 00040117"
+      ]
+    },
+    {
+      "command": "kirimasim --single-unit --top=soc_tb --state=4 --seed=0 --tier=native --cache-dir=../cache ../../../sim/ibex/soc_tb.sv ../../../rtl/ibex/soc_bus.sv [pinned RTL] +cycles=2048",
+      "configuration": "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
+      "cycle_limit": 2048,
+      "cycles": 52,
+      "data_requests": 7,
+      "errors": [],
+      "events_sha256": "5be345f72aea802b477d4c9f1420e66d8f62f81d94dfc1e7f9c98bc986975c06",
+      "exit_code": 7,
+      "expected": "FAIL",
+      "firmware": {
+        "case": "nonzero",
+        "command": [
+          "riscv64-elf-gcc",
+          "-march=rv32i",
+          "-mabi=ilp32",
+          "-Os",
+          "-mno-relax",
+          "-msmall-data-limit=0",
+          "-ffreestanding",
+          "-fno-builtin",
+          "-nostdlib",
+          "-T",
+          "../../../firmware/ibex/link.ld",
+          "-DNONZERO",
+          "../../../firmware/ibex/start.S",
+          "../../../firmware/ibex/m0.c",
+          "-o",
+          "firmware.elf"
+        ],
+        "elf_sha256": "4f63468d7431c66e684038f33ee4efd140366ce4c6b9c093d52b0e6dd4cb79fe",
+        "first_word": "00040117",
+        "image_sha256": "123d84eb7f79a60263e3e5cc63ffe55f48b6c00d50f9e2b9e45c828ff75fecc7",
+        "source_sha256": {
+          "firmware/ibex/link.ld": "9d596d264419f3d250b2408800a888a67dfac9bc893184d7d790460400ec1d96",
+          "firmware/ibex/m0.c": "f1768f9b1635af35183057a2ac3139b833ce227cc9afa26ba17b38687bb406d1",
+          "firmware/ibex/start.S": "decf15b553c5caa1e5118d34c44ade67a1a448647016ca27e0a3cee34f772b60"
+        },
+        "symbols": {
+          "__bss_end": 1048856,
+          "__bss_start": 1048852,
+          "__stack_top": 1310720,
+          "_start": 1048704,
+          "main": 1048768,
+          "ram_ok": 1048840,
+          "scratch": 1048852
+        },
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "ff638d8b4e68af4586d20713c4e3fc94c7f04c7911e8ab3280dbb4a893a84473",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "sim/ibex/soc_tb.sv": "20287e52f8733bd1c3f5260ad0c6d2604ba37d8d4af63f473bf8fd1cac6fd06a"
+      },
+      "instruction_requests": 46,
+      "last_event": "exit 52 00000007 46 7",
+      "last_retired_pc": "0x1000b8",
+      "max_rss_bytes": 60882944,
+      "observed": "FAIL",
+      "ram_ok": true,
+      "returncode": 0,
+      "rtl_revision": "404977691e8496126a607dba4398b91b5a770326",
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "nonzero",
+      "verdict": "PASS",
+      "wall_seconds": 0.2369,
+      "console": "",
+      "initial_events": [
+        "SOC fetch 00100080",
+        "SOC word 00040117"
+      ]
+    },
+    {
+      "command": "kirimasim --single-unit --top=soc_tb --state=4 --seed=0 --tier=native --cache-dir=../cache ../../../sim/ibex/soc_tb.sv ../../../rtl/ibex/soc_bus.sv [pinned RTL] +cycles=2048",
+      "configuration": "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
+      "cycle_limit": 2048,
+      "cycles": 2048,
+      "errors": [],
+      "events_sha256": "7a2aa7e8ae477fad17828ebe838d7fccaf96c7146cecbaea024b231e4dd0769b",
+      "expected": "TIMEOUT",
+      "firmware": {
+        "case": "spin",
+        "command": [
+          "riscv64-elf-gcc",
+          "-march=rv32i",
+          "-mabi=ilp32",
+          "-Os",
+          "-mno-relax",
+          "-msmall-data-limit=0",
+          "-ffreestanding",
+          "-fno-builtin",
+          "-nostdlib",
+          "-T",
+          "../../../firmware/ibex/link.ld",
+          "-DSPIN",
+          "../../../firmware/ibex/start.S",
+          "../../../firmware/ibex/m0.c",
+          "-o",
+          "firmware.elf"
+        ],
+        "elf_sha256": "f36b6cc30500a8f9cc6f2ded8a6e7229d6ed310a28b6403c5580e600c34b4692",
+        "first_word": "00040117",
+        "image_sha256": "016897bd28f92d57cf85b4c31c8991f31f24f7f9474c078148b438344ef544d5",
+        "source_sha256": {
+          "firmware/ibex/link.ld": "9d596d264419f3d250b2408800a888a67dfac9bc893184d7d790460400ec1d96",
+          "firmware/ibex/m0.c": "f1768f9b1635af35183057a2ac3139b833ce227cc9afa26ba17b38687bb406d1",
+          "firmware/ibex/start.S": "decf15b553c5caa1e5118d34c44ade67a1a448647016ca27e0a3cee34f772b60"
+        },
+        "symbols": {
+          "__bss_end": 1048860,
+          "__bss_start": 1048856,
+          "__stack_top": 1310720,
+          "_start": 1048704,
+          "main": 1048768,
+          "ram_ok": 1048832,
+          "scratch": 1048856,
+          "spin": 1048836
+        },
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "ff638d8b4e68af4586d20713c4e3fc94c7f04c7911e8ab3280dbb4a893a84473",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "sim/ibex/soc_tb.sv": "20287e52f8733bd1c3f5260ad0c6d2604ba37d8d4af63f473bf8fd1cac6fd06a"
+      },
+      "last_event": "limit 2048",
+      "last_retired_pc": "0x100104",
+      "max_rss_bytes": 60948480,
+      "observed": "TIMEOUT",
+      "ram_ok": true,
+      "returncode": 0,
+      "rtl_revision": "404977691e8496126a607dba4398b91b5a770326",
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "spin",
+      "verdict": "PASS",
+      "wall_seconds": 0.2167,
+      "console": "",
+      "initial_events": [
+        "SOC fetch 00100080",
+        "SOC word 00040117"
+      ]
+    }
+  ]
+}

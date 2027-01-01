@@ -54,4 +54,4 @@ python3 -B -m unittest discover -s tests -v
 
 AI 方針のスクリプトとワークフローは [kirimasim-bench](https://github.com/kurochan001/kirimasim-bench/tree/b7fa802500d20eff0cac44a2159b1ba0537c25d2/.github)、ライセンスの原文と参照文書は [kirima-lint](https://github.com/kurochan001/kirima-lint/tree/f6cbebcee424ef0e24913c2c3366d2e127efec9c) と同じものです。[方針検査の単体テスト](../tests/test_policy.py)は一時的な Git リポジトリを使い、対象範囲の外にあるコミットや、不正な申告を含む途中のコミットを区別できるか確認します。
 
-[M0 の実装後](PLAN.ja.md#ibex)は、短い正常終了、非ゼロ終了、タイムアウトの試験を追加する計画です。xv6 と Linux の起動は実時間とメモリ消費を測定してから、長時間の検証枠に分けます。
+[Ibex の単体テスト](../tests/test_ibex.py)は合成した入力でイメージ生成と判定を検査します。実際の RTL の回帰試験は [Ibex の実行手順](IBEX.ja.md)に沿って別途実行します。xv6 と Linux の起動は実時間とメモリ消費を測定してから、長時間の検証枠に分けます。

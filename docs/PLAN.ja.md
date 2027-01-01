@@ -2,7 +2,7 @@
 
 [概要](../README.ja.md) · [English](PLAN.md) · [Ibex](#ibex) · [FreeRTOS](#freertos) · [CVA6 と xv6](#cva6) · [Linux](#linux) · [検証](#検証) · [性能](#性能)
 
-**目標は、kirimasim 上の CVA6（RV64）がリセットから Linux ユーザー空間まで命令を実行し、UART 越しにシェルを操作できることです。** 最初の実用例は Ibex（RV32）上の FreeRTOS とします。全工程は計画段階です。リンク先の既存実績と本プロジェクトの結果は区別して記録します。
+**目標は、kirimasim 上の CVA6（RV64）がリセットから Linux ユーザー空間まで命令を実行し、UART 越しにシェルを操作できることです。** 最初の実用例は Ibex（RV32）上の FreeRTOS とします。[M0 の実行記録](IBEX.ja.md)を収録しています。各工程の記述は合格条件です。リンク先の既存実績と本プロジェクトの結果は区別して記録します。
 
 ## Ibex
 

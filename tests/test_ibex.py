@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+"""Host-only tests. The traces below are synthetic, not boot evidence."""
+from hashlib import sha256
+from pathlib import Path
+import struct
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import ibex
+from ibex_check import evaluate
+
+
+class IbexInputs(unittest.TestCase):
+    def test_rtl_lock(self):
+        files = ibex.SOURCES["rtl"]
+        self.assertEqual(len(files), 37)
+        self.assertEqual(len({r["path"] for r in files}), len(files))
+        for item in files:
+            self.assertRegex(item["path"], r"^[a-z0-9_]+\.v$")
+            self.assertRegex(item["sha256"], "^[a-f0-9]{64}$")
+
+    def test_offline_checksum(self):
+        item = {"path": "test.v", "sha256": sha256(b"valid").hexdigest()}
+        with TemporaryDirectory() as folder, patch.object(ibex, "RTL", Path(folder) / "rtl"), \
+                patch.dict(ibex.SOURCES, rtl=[item]):
+            source = Path(folder) / item["path"]
+            source.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                ibex.sources(True, source.parent)
+            source.write_bytes(b"valid")
+            cached, = ibex.sources(True, source.parent)
+            cached.write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError, "modified"):
+                ibex.sources()
+
+    def test_layout_and_rejections(self):
+        entry = ibex.ENTRY
+        symbols = {"_start": entry, "__stack_top": ibex.BASE + ibex.SIZE,
+                   "__bss_start": entry + 4, "__bss_end": entry + 8}
+        header = struct.pack("<16sHHIIIIIHHHHHH", b"\x7fELF\x01\x01\x01", 2, 243, 1,
+                             entry, 52, 0, 0, 52, 32, 1, 0, 0, 0)
+        def image(addr=entry, size=4, flags=5):
+            phdr = struct.pack("<8I", 1, 84, addr, addr, size, 8, flags, 4)
+            return header + phdr + b"\x11\x22\x33\x44"
+
+        words = ibex.ram_image(image(), symbols).splitlines()
+        self.assertEqual(len(words), 65536)
+        self.assertEqual(words[:34], ["00000000"] * 32 + ["44332211", "a5a5a5a5"])
+        for bad in (image(0), image(entry + 4), image(size=5), image(flags=6),
+                    image().replace(b"ELF\x01", b"ELF\x02")):
+            with self.assertRaises(ValueError):
+                ibex.ram_image(bad, symbols)
+
+
+class IbexChecks(unittest.TestCase):
+    start = ("SOC fetch 00100080\nSOC word 00040117\nSOC retire 4 00100080 3\n"
+             "SOC retire 35 00100100 3\n")
+    hello = ("".join(f"SOC char {byte:02x}\n" for byte in b"HELLO\n") +
+             "SOC io 59 1 00020004 00000000 f\nSOC exit 60 00000000 34 14\n")
+    nonzero = "SOC io 59 1 00020004 00000007 f\nSOC exit 60 00000007 34 14\n"
+    spin = "SOC retire 97 00100104 3\nSOC retire 99 00100104 3\nSOC limit 100\n"
+
+    def verdict(self, case, log, **changes):
+        run = dict(test=case, cycle_limit=100, returncode=0, host_timeout=False,
+                   firmware={"first_word": "00040117", "symbols": {"ram_ok": 0x100100,
+                                                                    "spin": 0x100104}})
+        return evaluate({**run, **changes}, log)[0]["verdict"]
+
+    def test_exit(self):
+        log = self.start + self.hello
+        self.assertEqual(self.verdict("hello", log), "PASS")
+        for original, changed in (("00100080", "00100084"), ("00040117", "00000000"),
+                                  ("00100100", "001000fc"), ("char 48", "char 47"),
+                                  ("exit 60", "exit 61"), ("io 59", "io 0"),
+                                  ("SOC exit", "SOC fault"), ("SOC word", "SOC trap")):
+            with self.subTest(original=original):
+                self.assertEqual(self.verdict("hello", log.replace(original, changed)), "FAIL")
+
+    def test_only_intended_failure_passes(self):
+        log = self.start + self.nonzero
+        self.assertEqual(self.verdict("nonzero", log), "PASS")
+        for bad in ("", log.replace("00000007", "00000001"), log + "SOC fault\n",
+                    log + self.nonzero, self.nonzero, self.start + "SOC exit 60 7 1 1\n"):
+            self.assertEqual(self.verdict("nonzero", bad), "FAIL")
+        self.assertEqual(self.verdict("nonzero", log, returncode=1), "FAIL")
+
+    def test_timeout_requires_progress(self):
+        log = self.start + self.spin
+        self.assertEqual(self.verdict("spin", log), "PASS")
+        for bad in (self.start + "SOC limit 100\n", log.replace("97", "99"),
+                    log.replace("99", "42"), log.replace("100\n", "98\n"),
+                    log.replace("00100104", "00100108"), log.replace("97", "40")):
+            self.assertEqual(self.verdict("spin", bad), "FAIL")
+        self.assertEqual(self.verdict("spin", log, host_timeout=True), "FAIL")

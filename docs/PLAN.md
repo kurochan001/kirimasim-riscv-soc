@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [日本語](PLAN.ja.md) · [Ibex](#ibex) · [FreeRTOS](#freertos) · [CVA6 and xv6](#cva6) · [Linux](#linux) · [Verification](#verification) · [Performance](#performance)
 
-**The goal is to run CVA6 (RV64) in kirimasim from reset through Linux user space and operate a shell over UART.** Our first working example will run FreeRTOS on Ibex (RV32). All milestones are open. We will record results from this project separately from the existing measurements linked below.
+**The goal is to run CVA6 (RV64) in kirimasim from reset through Linux user space and operate a shell over UART.** Our first working example will run FreeRTOS on Ibex (RV32). See the [M0 run record](IBEX.md) for observed behavior. The milestones below define the acceptance tests. We will record results from this project separately from the existing measurements linked below.
 
 ## Ibex
 
