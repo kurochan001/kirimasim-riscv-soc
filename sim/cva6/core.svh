@@ -3,7 +3,7 @@
 
   cva6_example_axi #(.CVA6Cfg(Cfg)) dut (
     .clk_i(clk), .rst_ni(rst_n), .boot_addr_i(Boot), .hart_id_i('0),
-    .irq_i('0), .ipi_i('0), .time_irq_i('0), .time_i('0), .debug_req_i('0),
+    .irq_i('0), .ipi_i('0), .time_irq_i('0), .time_i(mtime), .debug_req_i('0),
     // No coprocessor. Complete CV-X-IF handshakes and reject each offload.
     .rvfi_probes_o(), .cvxif_req_o(),
     .cvxif_resp_i('{compressed_ready: 1'b1, issue_ready: 1'b1,

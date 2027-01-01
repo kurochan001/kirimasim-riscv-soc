@@ -99,3 +99,20 @@ kirimasim --single-unit --top=vector_repro --timescale=1ns/1ps --tier=vm --state
 ### Why the original test stalled
 
 The [earlier run](results/cva6-m7a-5.json) reached the cycle limit. The frontend delivered cause 12 with zero instruction bits to decode. The [compressed interface driver](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/cvxif_compressed_if_driver.sv#L47-L57) waited for `compressed_ready`, which the bench held low. The [CV-X-IF compressed and issue interfaces](https://docs.openhwgroup.org/_/downloads/openhw-group-core-v-xif/en/latest/pdf/#page=21) distinguish completion of a request handshake from acceptance of the instruction. The [shared harness](../sim/cva6/core.svh) now signals readiness while rejecting all offloads. The firmware images, CPU configuration and pinned RTL stayed unchanged.
+
+## M7a-6 reading time
+
+Run `make m7a-6-time` or `python3 tools/cva6.py all --case rdtime`. This covers the time read portion of [M7a-6](PLAN.md#cva6). Timer interrupt forwarding, PLIC and UART require separate tests.
+
+The bench uses a CLINT base of `0x02000000` and the `mtime` offset from the [ACLINT CLINT mapping and MTIMER registers](https://github.com/riscvarchive/riscv-aclint/blob/main/riscv-aclint.adoc). It accepts a single 64-bit read at `0x0200bff8`, samples on AXI address acceptance and holds that value through the response. The test counter starts at 2³² and advances once per clock. The 64 KiB timer region is uncached and marked non-idempotent. This case implements the read path only.
+
+The [firmware](../firmware/cva6/rdtime.S) enables and reads back `mcounteren.TM` before entering S. See the [Machine ISA sections on counter enable and machine timer registers](https://docs.riscv.org/reference/isa/priv/machine.html). S brackets each `rdtime a0` with two MMIO reads. On an illegal instruction at this exact probe, M loads `mtime` into `a0`, advances `mepc` by four and executes MRET. The [checker](../tools/privilege_check.py) verifies the opcode in the image, six accepted reads against the retiring loads, the two RAM results and the PC after each return. The handler only emulates this fixed probe.
+
+[Results on 2027-01-01](results/cva6-m7a-6-time.json) with kirimasim 0.7.5, four-state VM, seeds 0 and 73. Both reads trapped to M with cause 2 at `0x80000084` and resumed in S at `0x80000088`. The final S environment call reached M with cause 9. Both runs ended at cycle 625 after 92 retired instructions with five property attempts pending.
+
+| Sample | S before | M returned | S after |
+| --- | ---: | ---: | ---: |
+| 1 | 4294967676 | 4294967736 | 4294967762 |
+| 2 | 4294967794 | 4294967826 | 4294967848 |
+
+With the upstream memory attributes, a control run had the same retirement log but one additional read at cycle 490. Marking the region non-idempotent removed that transfer. These observations do not identify the exact pipeline event that issued it.

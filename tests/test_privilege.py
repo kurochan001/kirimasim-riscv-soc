@@ -83,3 +83,32 @@ class PrivilegeChecks(unittest.TestCase):
             with self.subTest(epc=bad), self.assertRaises(ValueError):
                 check(bus, denied.replace("14102373) x 6 0x40003000", f"14102373) x 6 {bad}"),
                       DATA, EXIT, "mmu")
+
+    def test_rdtime_trap_and_resume(self):
+        from privilege_check import check_time
+        samples = [2**32 + i for i in range(10, 16)]
+        bus = dict(mtime=samples, snapshots=samples[1::3])
+        image = "c01025730ff0000f\n"
+        commits = [(3, BASE + 24, 0x30602373, 2), (3, BASE + 28, 0x30200073, None)]
+        for start, value, end in (samples[:3], samples[3:]):
+            commits += [(1, BASE + 32, 0x00043a83, start),
+                        (3, BASE + 36, 0x34102373, BASE + 4),
+                        (3, BASE + 40, 0x00043503, value),
+                        (3, BASE + 44, 0x30200073, None),
+                        (1, BASE + 8, 0x0ff0000f, None),
+                        (1, BASE + 12, 0x00043b03, end)]
+        commits.append((3, BASE + 36, 0x34102373, BASE + 16))
+        self.assertEqual(check_time(bus, commits, image)["mtime_samples"][1]["returned"], samples[4])
+        for bad in [bus | dict(mtime=samples + [samples[-1] + 1]),
+                    bus | dict(mtime=samples[::-1]), bus | dict(snapshots=samples[::3])]:
+            with self.assertRaises(ValueError):
+                check_time(bad, commits, image)
+        for index, field, value in [(0, 3, 0), (3, 3, BASE), (4, 0, 1), (4, 3, 11), (6, 1, BASE + 4)]:
+            modified = list(commits)
+            row = list(modified[index])
+            row[field] = value
+            modified[index] = tuple(row)
+            with self.subTest(index=index, field=field), self.assertRaises(ValueError):
+                check_time(bus, modified, image)
+        with self.assertRaises(ValueError):
+            check_time(bus, commits, "c00025730ff0000f\n")

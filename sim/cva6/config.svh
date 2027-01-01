@@ -3,6 +3,11 @@
     config_pkg::cva6_user_cfg_t cfg;
     cfg = cva6_config_pkg::cva6_cfg;
     cfg.FpgaEn = 0;
+`ifdef CVA6_TIMER
+    cfg.NrNonIdempotentRules = 1;
+    cfg.NonIdempotentAddrBase = 64'h0200_0000;
+    cfg.NonIdempotentLength = 64'h1_0000;
+`endif
     return build_config_pkg::build_config(cfg);
   endfunction
 
@@ -19,3 +24,17 @@
   logic clk, rst_n;
   request_t req;
   response_t rsp;
+
+  localparam logic [63:0] MtimeAddr = 64'h0200_bff8;
+  logic [63:0] mtime;
+`ifdef CVA6_TIMER
+  localparam bit HasTimer = 1;
+  // Start above 32 bits so a truncated time read cannot pass.
+  always @(posedge clk) begin
+    if (!rst_n) mtime <= 64'h1_0000_0000;
+    else mtime <= mtime + 1;
+  end
+`else
+  localparam bit HasTimer = 0;
+  assign mtime = '0;
+`endif

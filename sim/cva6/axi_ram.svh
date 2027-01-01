@@ -45,7 +45,10 @@ always @(posedge clk) begin
         end
 
         if (req.ar_valid && rsp.ar_ready) begin
-            if (!valid_range(req.ar.addr, req.ar.len, req.ar.size) || req.ar.burst !== 1 ||
+            if (HasTimer && req.ar.addr == MtimeAddr) begin
+                if (req.ar.size != 3 || req.ar.len || req.ar.lock || req.ar.burst !== 1)
+                    $fatal(1, "invalid mtime read");
+            end else if (!valid_range(req.ar.addr, req.ar.len, req.ar.size) || req.ar.burst !== 1 ||
                 (req.ar.lock && (req.ar.len != 0 || req.ar.size != 3)))
                 $fatal(1, "invalid read %h", req.ar.addr);
             rd_addr <= req.ar.addr;
@@ -54,7 +57,7 @@ always @(posedge clk) begin
             rsp.r_valid <= 1;
             rsp.r.id <= req.ar.id;
             rsp.r.last <= req.ar.len == 0;
-            rsp.r.data <= ram[req.ar.addr[15:3]];
+            rsp.r.data <= (HasTimer && req.ar.addr == MtimeAddr) ? mtime : ram[req.ar.addr[15:3]];
             rsp.r.resp <= req.ar.lock ? axi_pkg::RESP_EXOKAY : axi_pkg::RESP_OKAY;
             if (req.ar.lock) begin
                 reserved <= 1;

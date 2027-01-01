@@ -11,7 +11,7 @@ BASE = 0x80000000
 SIZE = 65536
 FIRMWARE = ROOT / "firmware/cva6"
 MMU = ("mmu", "mmu-exec")
-PRIVILEGED = ("privilege", "split", *MMU)
+PRIVILEGED = ("privilege", "split", "rdtime", *MMU)
 ISA = {"hello64": "rv64i", "memory": "rv64ia", **dict.fromkeys(PRIVILEGED, "rv64i_zicsr_zifencei")}
 TRACE = "trace_hart_0_commit.log"
 

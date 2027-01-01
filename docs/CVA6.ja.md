@@ -99,3 +99,20 @@ kirimasim --single-unit --top=vector_repro --timescale=1ns/1ps --tier=vm --state
 ### 初回に停止した原因
 
 [修正前の試験](results/cva6-m7a-5.json)はサイクル上限に達しました。デコード段には原因 12 と全ビットがゼロの命令が届きましたが、[圧縮命令のインターフェース](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/cvxif_compressed_if_driver.sv#L47-L57)がテストベンチで 0 に固定した `compressed_ready` を待ち続けていました。[CV-X-IF の compressed と issue の各節](https://docs.openhwgroup.org/_/downloads/openhw-group-core-v-xif/en/latest/pdf/#page=21)では、要求への応答と命令の実行を引き受けるかどうかを別の信号で表します。[共通テストベンチ](../sim/cva6/core.svh)で応答可能とし、すべての実行依頼を拒否するよう修正しました。ファームウェアのイメージ、CPU 設定、固定した RTL は同じです。
+
+## M7a-6　時刻読み出し
+
+`make m7a-6-time` または `python3 tools/cva6.py all --case rdtime` で [M7a-6](PLAN.ja.md#cva6) の時刻読み出しを検査します。タイマ割り込みの中継、PLIC、UART は個別の試験が必要です。
+
+CLINT のベースを `0x02000000` に置き、[ACLINT の CLINT 対応表と MTIMER レジスタ](https://github.com/riscvarchive/riscv-aclint/blob/main/riscv-aclint.adoc)に沿って `mtime` を `0x0200bff8` に配置しました。64 ビットの単発読み出しを受け付け、AXI アドレスを受理した時点の値を応答まで保持します。テスト用のカウンタは 2³² から始まり、毎クロック 1 ずつ進みます。タイマの 64 KiB はキャッシュ対象外で、非冪等領域に設定します。この試験では読み出し経路だけを実装しました。
+
+[ファームウェア](../firmware/cva6/rdtime.S)は S モードへ移る前に `mcounteren.TM` を有効にし、読み戻します。根拠は [Machine ISA のカウンタ許可とマシンタイマの各節](https://docs.riscv.org/reference/isa/priv/machine.html)です。S は `rdtime a0` の前後で MMIO から時刻を読みます。この命令位置で不正命令例外が起きると、M は `mtime` を `a0` に読み込み、`mepc` を 4 進めて MRET で復帰します。[検査ツール](../tools/privilege_check.py)はイメージ内の命令、バスで受理した 6 回の読み出しと命令完了時の値、RAM に書いた 2 回の結果、復帰直後の PC を確認します。エミュレーションの対象はこの試験命令に限定しています。
+
+[2027-01-01 の記録](results/cva6-m7a-6-time.json)は kirimasim 0.7.5 の 4 値 VM、シード 0 と 73 で取得しました。2 回とも `0x80000084` で原因 2 の例外が M に届き、S の `0x80000088` に復帰しました。最後に S からの環境呼び出しを M が原因 9 で受けました。両実行とも 92 命令、625 サイクルで正常終了し、5 件のプロパティ判定が保留中でした。
+
+| 回 | S の直前値 | M の返却値 | S の直後値 |
+| --- | ---: | ---: | ---: |
+| 1 | 4294967676 | 4294967736 | 4294967762 |
+| 2 | 4294967794 | 4294967826 | 4294967848 |
+
+上流のメモリ属性を使った対照試験では、命令完了ログは同じでしたが、サイクル 490 に余分な読み出しが 1 回ありました。非冪等領域の設定でこの転送は消えました。発行のきっかけとなったパイプライン内部の事象は未特定です。

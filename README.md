@@ -36,7 +36,7 @@ The goal is to boot **64-bit Linux on CVA6 RTL in [kirimasim](https://github.com
 **Verified in kirimasim through Ibex M6 and CVA6 M7a-5.** On Ibex, FreeRTOS handled interrupts, exchanged data and recovered from a UART overrun. UVM and SVA checked responses. CVA6 stored and loaded a 64-bit value and printed `HELLO64`. xv6 and Linux boots remain unverified.
 
 - Follow the [Ibex run guide](docs/IBEX.md) and run `make regress` for M0–M3, then `make m4 m5 m6` for communication and fault injection.
-- Follow the [CVA6 run guide](docs/CVA6.md) and run `make m7a-1` for the first fetch and `make m7a-2` for the fixed RV64 test. Run `make m7a-3` for AXI bursts, byte enables and atomic operations. Run `make m7a-4` for privilege transitions and PMP. Separate trap entries use a [simulation workaround](docs/CVA6.md#trap-vector-selection). Run `make m7a-5` for Sv39 remapping and instruction, load and store page faults.
+- Follow the [CVA6 run guide](docs/CVA6.md) and run `make m7a-1` for the first fetch and `make m7a-2` for the fixed RV64 test. Run `make m7a-3` for AXI bursts, byte enables and atomic operations. Run `make m7a-4` for privilege transitions and PMP. Separate trap entries use a [simulation workaround](docs/CVA6.md#trap-vector-selection). Run `make m7a-5` for Sv39 remapping and instruction, load and store page faults. Run `make m7a-6-time` to check S-mode time reads and M-mode emulation.
 
 ## Run the repository checks
 

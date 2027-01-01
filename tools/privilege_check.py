@@ -66,7 +66,33 @@ def check_mmu(bus, commits, allow_exec):
     return [3, 1, 3], [(1, f) for f in faults] + [(3, 9)], records
 
 
-def check(bus, trace, data, exit_addr, case="privilege"):
+def check_time(bus, commits, image):
+    # Two S samples, each bracketing an M-mode read that supplies a0.
+    samples = bus["mtime"]
+    require(len(samples) == 6 and all(a < b for a, b in zip(samples, samples[1:])),
+            "extra, missing or non-increasing mtime reads")
+    loads = [(m, op, v) for m, _, op, v in commits if op & 0x707f == 0x3003]
+    roles = [(1, 0x00043a83), (3, 0x00043503), (1, 0x00043b03)] * 2
+    require(loads == [(m, op, v) for (m, op), v in zip(roles, samples)], "mtime load mismatch")
+    require(bus["snapshots"] == samples[1::3], "wrong emulated times")
+    require([v for m, _, op, v in commits if m == 3 and op == 0x30602373] == [2],
+            "mcounteren.TM not enabled")
+    epcs = [v for m, _, op, v in commits if m == 3 and op == 0x34102373]
+    require(len(epcs) == 3 and epcs[0] == epcs[1] and epcs[0] is not None, "wrong time trap PCs")
+    probe = epcs[0]
+    require(BASE <= probe < BASE + SIZE and probe % 4 == 0, "bad rdtime PC")
+    word = int(image.splitlines()[(probe - BASE) // 8], 16)
+    require((word >> (8 * (probe % 8))) & 0xffffffff == 0xc0102573, "expected rdtime a0")
+    returns = [commits[i+1][:2] for i, (m, _, op, _) in enumerate(commits)
+               if m == 3 and op == 0x30200073]
+    require(len(returns) == 3 and returns[1:] == [(1, probe + 4)] * 2 and
+            all(pc != probe for _, pc, _, _ in commits), "wrong rdtime resumption")
+    return dict(rdtime_pc=hex(probe), rdtime_resume=hex(probe + 4),
+                mtime_samples=[dict(before=a, returned=b, after=c)
+                               for a, b, c in zip(samples[::3], samples[1::3], samples[2::3])])
+
+
+def check(bus, trace, data, exit_addr, case="privilege", image=""):
     allow_exec = case == "mmu-exec"
     commits = list(retirements(trace, allow_exec))
     require(commits and commits[0][1] == bus["first"] == BASE, "missing boot")
@@ -85,7 +111,11 @@ def check(bus, trace, data, exit_addr, case="privilege"):
             require(mode == (op >> 28), "wrong trap handler mode")
             causes.append((mode, value))
     details = {}
-    if case in MMU:
+    if case == "rdtime":
+        details = check_time(bus, commits, image)
+        expected_modes = [3, 1, 3, 1, 3, 1, 3]
+        expected_causes = [(3, 2), (3, 2), (3, 9)]
+    elif case in MMU:
         expected_modes, expected_causes, details["page_faults"] = check_mmu(bus, commits, allow_exec)
     else:
         expected_modes, expected_causes = check_privilege(bus, commits)

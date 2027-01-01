@@ -64,3 +64,13 @@ AXI mem 3 80002000 87654321
                      ("ff 1", "0f 1"), ("0 20", "0 21"), ("AXI r 3 12 0 1 0", "")):
             with self.subTest(a=a), self.assertRaises(ValueError):
                 replay(text.replace(a, b), "")
+
+    def test_mtime_is_sampled_at_address_acceptance(self):
+        text = "AXI ar 18 1f 0200bff8 0 3 0\nAXI r 22 1f 0000000100000012 1 0\n"
+        self.assertEqual(replay(text, "", timer=True)["mtime"], [2**32 + 18])
+        with self.assertRaises(ValueError):
+            replay(text, "")
+        for old, new in [("0012", "0016"), ("0100000012", "0000000012"),
+                         ("0 3 0", "1 3 0"), ("0 3 0", "0 3 1"), ("bff8", "bff0")]:
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                replay(text.replace(old, new), "", timer=True)

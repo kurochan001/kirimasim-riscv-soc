@@ -6,13 +6,14 @@ from collections import deque
 import privilege_check
 from rv64 import BASE, PRIVILEGED, SIZE, require
 
+MTIME = 0x0200bff8
 EXIT = 0x10000008
 DATA = BASE + 0x2000
 MIXED = 0xDEADBEEFBBCCAA88
 RESERVED = 0x1FFFFFFFF
 
 
-def replay(text, image):
+def replay(text, image, timer=False):
     # The device updates packed words. This model updates individual bytes
     # from the observed byte enables and computes each address from the index.
     ram = bytearray().join(bytes.fromhex(w)[::-1] for w in image.splitlines()) if image else bytearray(SIZE)
@@ -22,6 +23,7 @@ def replay(text, image):
     pending = None
     reservation = None
     snapshots = []
+    mtime = []
     read_bursts, write_bursts, strobes, exclusive = [], [], [], []
     w_minus_aw, returns, stops = [], [], []
     stalls = {"stall_r": 0, "stall_b": 0}
@@ -45,7 +47,8 @@ def replay(text, image):
             count, size, lock = int(length) + 1, int(size), int(lock)
             require(0 < count <= 256 and size == 3 and addr % 8 == 0 and lock in (0, 1),
                     "invalid aligned 64-bit request")
-            require((BASE <= addr <= BASE + SIZE - count * 8 and
+            time_read = timer and tag == "ar" and addr == MTIME and count == 1 and lock == 0
+            require(time_read or (BASE <= addr <= BASE + SIZE - count * 8 and
                      (addr & 4095) + count * 8 <= 4096) or
                     (tag == "aw" and addr == EXIT and count == 1), "address range")
             if tag == "ar":
@@ -57,7 +60,11 @@ def replay(text, image):
                 read_bursts.append((addr, count))
                 for i in range(count):
                     offset = addr - BASE + 8 * i
-                    value = int.from_bytes(ram[offset:offset+8], "little")
+                    if time_read:
+                        value = (1 << 32) + c
+                        mtime.append(value)
+                    else:
+                        value = int.from_bytes(ram[offset:offset+8], "little")
                     reads.append((ident, value, int(i == count - 1), lock))
             else:
                 atop = int(fields[5], 16)
@@ -127,7 +134,7 @@ def replay(text, image):
             pending = (ident, start, 0, int(success), 0, aw_cycle)
 
     require(not (reads or beats or pending or mem_check or reservation), "undrained AXI transaction")
-    return dict(reads=read_bursts, writes=write_bursts, strobes=strobes, sc=exclusive,
+    return dict(mtime=mtime, reads=read_bursts, writes=write_bursts, strobes=strobes, sc=exclusive,
                 atomic_returns=returns, snapshots=snapshots, revocations=kills, first=first,
                 stops=stops, data_skew=w_minus_aw, last_cycle=prev, **stalls)
 
@@ -163,7 +170,7 @@ def evaluate(case, text, trace, image):
     result = {"errors": []}
     try:
         require(case == "burst" or image, "missing CPU image")
-        bus = replay(text, image)
+        bus = replay(text, image, timer=case == "rdtime")
         terminal = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
         require(len(terminal) == 1, "expected one terminal event")
         end = terminal[0]
@@ -175,7 +182,7 @@ def evaluate(case, text, trace, image):
             if case == "memory":
                 result.update(check_cpu(bus, trace))
             else:
-                result.update(privilege_check.check(bus, trace, DATA, EXIT, case))
+                result.update(privilege_check.check(bus, trace, DATA, EXIT, case, image))
         else:
             require(case == "burst" and end == ["burst", str(cycle)], "invalid burst completion")
             expected = [(BASE + SIZE - 32, 4)] * 2
