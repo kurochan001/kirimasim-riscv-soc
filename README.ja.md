@@ -33,10 +33,11 @@
 
 最終目標は、[kirimasim](https://github.com/kurochan001/kirimasim) で **CVA6 の RTL を動かし、64bit Linux を起動して UART 経由でコマンドを実行すること**です。まず小規模な Ibex で、タイマ割り込みによって FreeRTOS の実行タスクが切り替わることを確認します。
 
-**Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。** Ibex で FreeRTOS の割り込み、タスク間通信、UART の復帰を検査し、UVM と SVA で応答を照合しました。CVA6 は 64bit 値を RAM に書いて読み戻し、`HELLO64` を出力しました。[xv6 カーネル](docs/XV6.ja.md)の起動メッセージまで確認しました。xv6 のシェルと Linux の起動は未確認です。
+**Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。** Ibex で FreeRTOS の割り込み、タスク間通信、UART の復帰を検査し、UVM と SVA で応答を照合しました。CVA6 は 64bit 値を RAM に書いて読み戻し、`HELLO64` を出力しました。[xv6 カーネル](docs/XV6.ja.md)の起動メッセージまで確認しました。kirimasim での xv6 シェルと Linux の起動は未確認です。
 
 - [Ibex の実行手順と記録](docs/IBEX.ja.md)に沿って、`make regress` で M0～M3、`make m4 m5 m6` で通信と故障注入を実行できます。
 - [CVA6 の実行手順と記録](docs/CVA6.ja.md)に沿って、`make m7a-1` で初回フェッチ、`make m7a-2` で RV64 の固定試験、`make m7a-3` で AXI バースト、部分書き込み、アトミック操作を検査できます。`make m7a-4` は特権レベルの遷移と PMP を検査します。例外入口を分けた試験には[シミュレーション上の回避策](docs/CVA6.ja.md#例外入口の選択)を使います。`make m7a-5` は Sv39 の再マッピングと命令・読み出し・書き込みのページフォルトを検査します。`make m7a-6` では時刻取得、タイマ中継、PLIC、UART を検査します。`make m7a-7` で最小構成と共通基盤を比較します。
+- [QEMU での RV64 Linux 起動試験](docs/LINUX.ja.md)ではシェルの応答まで確認しました。`make linux-console` で操作できます。
 - `make m7b-build` で [xv6 カーネルと RAM ディスク](docs/XV6.ja.md)を作成できます。 `make m7b-banner` で kirimasim 上の xv6 の最初の UART 出力を検査します。カーネルの単体試験は `make m7b-timer` と `make m7b-permissions` です。
 
 ## 手元で実行できる検査

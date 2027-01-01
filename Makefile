@@ -75,3 +75,16 @@ m7b-shell:
 
 m7b-shell-check:
 	$(PYTHON) tools/xv6_shell_check.py
+
+.PHONY: linux-image qemu-sbi qemu-linux linux-console
+linux-image:
+	$(PYTHON) tools/linux_image.py
+
+qemu-sbi:
+	$(PYTHON) tools/linux_qemu.py --sbi
+
+qemu-linux:
+	$(PYTHON) tools/linux_qemu.py
+
+linux-console:
+	$(PYTHON) tools/linux_qemu.py --interactive

@@ -1,0 +1,209 @@
+{
+  "linux": {
+    "backend": "QEMU software preflight",
+    "boot": {
+      "archive_sha256": "3b7a5e78c65f751c38a37e4b97b2cf79ad9cd72bbcd8796a06fbecf335368c79",
+      "flags": [
+        "LLVM=1",
+        "PLATFORM=generic",
+        "PLATFORM_RISCV_XLEN=64",
+        "PLATFORM_RISCV_ISA=rv64imafdc_zicsr_zifencei",
+        "REPRODUCIBLE=y",
+        "FW_DYNAMIC=n",
+        "FW_JUMP=n",
+        "FW_PAYLOAD=y",
+        "FW_TEXT_START=0x80000000",
+        "FW_PAYLOAD_OFFSET=0x200000",
+        "FW_PAYLOAD_FDT_OFFSET=0x2200000",
+        "FW_PAYLOAD_PATH=Image"
+      ],
+      "inputs": {
+        "build/linux/build.json": "1e3044598c777914664527c9c77cb5b9c5016201e6d002a774886c555e395d34",
+        "firmware/linux/reset.S": "b1b19022306739470778ba0792ffd1e929cfdc14490501489f0da0d995471f6d",
+        "firmware/linux/virt.dts": "ba8993f58881057bc25fcbb192076637fa7dbe9668b3b204d9cc748a1dddff77",
+        "tools/linux_boot.py": "78e5f2d1f7f9d2ce447ae2a29d1edf29fd569529c1de7abbb41006284b888b96"
+      },
+      "opensbi": "https://codeload.github.com/riscv-software-src/opensbi/tar.gz/fe80d69f84c27748957a0d1efc7a10239ce6a2f6",
+      "outputs": {
+        "build/linux/firmware.bin": "c740c376daa9582b8a9d17413064def628cd53ca72b0f149166e44315db14974",
+        "build/linux/initramfs.cpio": "4ec03f2cad91a1c4df3808473d3902f014db03f246aa702f43919d5c7ef784fe",
+        "build/linux/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
+        "build/linux/virt.dtb": "81e5682837b1e947753e063738e3661c72e67c5e7d82225019ea76d1c25ed5f1"
+      },
+      "payload_sha256": "6d9e6a90c9689276f260263e4288e8127bb0f432902fdf36f63600084ff0edc6",
+      "payload_span": 22904832,
+      "regions": {
+        "firmware.bin": "0x80000000",
+        "initramfs.cpio": "0x84000000",
+        "reset.bin": "0x82100000",
+        "virt.dtb": "0x82200000"
+      },
+      "test": "linux",
+      "tools": {
+        "clang": "Homebrew clang version 23.1.8",
+        "dtc": "Version: DTC 1.8.1",
+        "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+        "ld.lld": "Homebrew LLD 23.1.8 (compatible with GNU linkers)"
+      }
+    },
+    "command": [
+      "qemu-system-riscv64",
+      "-machine",
+      "virt",
+      "-m",
+      "128M",
+      "-smp",
+      "1",
+      "-nographic",
+      "-nic",
+      "none",
+      "-bios",
+      "none",
+      "-monitor",
+      "none",
+      "-serial",
+      "stdio",
+      "-device",
+      "loader,file=firmware.bin,addr=0x80000000,force-raw=on",
+      "-device",
+      "loader,file=virt.dtb,addr=0x82200000,force-raw=on",
+      "-device",
+      "loader,file=initramfs.cpio,addr=0x84000000,force-raw=on",
+      "-device",
+      "loader,file=reset.bin,addr=0x82100000,cpu-num=0,force-raw=on"
+    ],
+    "images": {
+      "busybox_sha256": "58d2214a6ec519e1feaca52aba39e28b674b9679a28bb76634618776e28a2373",
+      "command": [
+        "riscv64-elf-gcc",
+        "-march=rv64imac",
+        "-mabi=lp64",
+        "-Os",
+        "-ffreestanding",
+        "-fno-pie",
+        "-no-pie",
+        "-fno-stack-protector",
+        "-nostdlib",
+        "-mno-relax",
+        "-Wl,-e,_start,-s",
+        "../../firmware/linux/init.c",
+        "-o",
+        "init"
+      ],
+      "compiler": "riscv64-elf-gcc (GCC) 16.2.0",
+      "initramfs": "external newc",
+      "inputs": {
+        "firmware/linux/init.c": "79586d7c79fc7279d97494fbe1baa19f2c694ee2dfc331f5c19e3c56f8516773",
+        "tools/linux_image.py": "6c4aab1bc524034aeae4f474689ad311b01a99620f8952a4c6a664293aab17fa"
+      },
+      "kernel_span": 22904832,
+      "outputs": {
+        "build/linux/Image": "6d9e6a90c9689276f260263e4288e8127bb0f432902fdf36f63600084ff0edc6",
+        "build/linux/init": "0199bc500804523932132504291ffde86dcdc14c9649bafefabaf70d0c6f6c4b",
+        "build/linux/initramfs.cpio": "4ec03f2cad91a1c4df3808473d3902f014db03f246aa702f43919d5c7ef784fe",
+        "build/linux/kernel.config": "2620c5c403ca5db0e1d20aef41dbbc36c4c37e99c72132f8466ac982155dd7c3"
+      },
+      "packages": {
+        "busybox-static-1.37.0-r34.apk": "a7a1cafb3e4c6d1ac86f5c0a9c2a5370369fde6870b71228bb07c7dc50953e73",
+        "linux-lts-6.18.71-r0.apk": "19e19dfb4510ef0fbc04d459aa646ed05525a117e0e00ef24e51efb906a24d73"
+      },
+      "source": "https://dl-cdn.alpinelinux.org/alpine/v3.23/main/riscv64/"
+    },
+    "last_event": "SOC_OK_493523 and next prompt",
+    "qemu": "QEMU emulator version 11.2.0",
+    "runner": "ed0af0e951f4d031d08ca4d19f23a3414f93348b3dc9de77e2ea4c91a1568378",
+    "terminal_excerpt": "LINUX_PID1_OK\n# uname -m\nriscv64\n# printf 'SOC_OK_%s\\n' 493523\nSOC_OK_493523\n# ",
+    "token": "493523",
+    "transcript_sha256": "a61e761a1b49de230be02c1b59601442df82ed13bf56708a08d5821dd3308905",
+    "verdict": "PASS"
+  },
+  "previous_linux_run": {
+    "last_event": "SOC_OK_592015 and next prompt",
+    "outputs": {
+      "build/linux/firmware.bin": "c740c376daa9582b8a9d17413064def628cd53ca72b0f149166e44315db14974",
+      "build/linux/initramfs.cpio": "4ec03f2cad91a1c4df3808473d3902f014db03f246aa702f43919d5c7ef784fe",
+      "build/linux/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
+      "build/linux/virt.dtb": "81e5682837b1e947753e063738e3661c72e67c5e7d82225019ea76d1c25ed5f1"
+    },
+    "token": "592015",
+    "transcript_sha256": "0d0926432d27b107f5c207264b3be2aa381bedbf39ec344ab3ee7ed441efcc37",
+    "verdict": "PASS"
+  },
+  "sbi": {
+    "backend": "QEMU software preflight",
+    "boot": {
+      "archive_sha256": "3b7a5e78c65f751c38a37e4b97b2cf79ad9cd72bbcd8796a06fbecf335368c79",
+      "flags": [
+        "LLVM=1",
+        "PLATFORM=generic",
+        "PLATFORM_RISCV_XLEN=64",
+        "PLATFORM_RISCV_ISA=rv64imafdc_zicsr_zifencei",
+        "REPRODUCIBLE=y",
+        "FW_DYNAMIC=n",
+        "FW_JUMP=n",
+        "FW_PAYLOAD=y",
+        "FW_TEXT_START=0x80000000",
+        "FW_PAYLOAD_OFFSET=0x200000",
+        "FW_PAYLOAD_FDT_OFFSET=0x2200000",
+        "FW_PAYLOAD_PATH=sbi.bin"
+      ],
+      "inputs": {
+        "firmware/linux/reset.S": "b1b19022306739470778ba0792ffd1e929cfdc14490501489f0da0d995471f6d",
+        "firmware/linux/sbi.S": "01fb42989e9d8a74ffad12c9b245168c40381390e3f05ee61b3efc2c606b3cb1",
+        "firmware/linux/virt.dts": "ba8993f58881057bc25fcbb192076637fa7dbe9668b3b204d9cc748a1dddff77",
+        "tools/linux_boot.py": "78e5f2d1f7f9d2ce447ae2a29d1edf29fd569529c1de7abbb41006284b888b96"
+      },
+      "opensbi": "https://codeload.github.com/riscv-software-src/opensbi/tar.gz/fe80d69f84c27748957a0d1efc7a10239ce6a2f6",
+      "outputs": {
+        "build/linux/sbi-test/firmware.bin": "8ad9109c0bb1fe6c785f321ca6ca7450223a22c0dbd11e0f9272a67ff0d65dd8",
+        "build/linux/sbi-test/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
+        "build/linux/sbi-test/virt.dtb": "34d4b0ddd968664a1c9aafacde6a4e041d0e790fe5e7fcd504be781ce78c0edf"
+      },
+      "payload_sha256": "3fbab431f9c7f4b01a2e4c35985f5a6d81d0a047c3ab80649057b128bfcf727a",
+      "payload_span": 392,
+      "regions": {
+        "firmware.bin": "0x80000000",
+        "reset.bin": "0x82100000",
+        "virt.dtb": "0x82200000"
+      },
+      "test": "sbi",
+      "tools": {
+        "clang": "Homebrew clang version 23.1.8",
+        "dtc": "Version: DTC 1.8.1",
+        "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+        "ld.lld": "Homebrew LLD 23.1.8 (compatible with GNU linkers)"
+      }
+    },
+    "command": [
+      "qemu-system-riscv64",
+      "-machine",
+      "virt",
+      "-m",
+      "128M",
+      "-smp",
+      "1",
+      "-nographic",
+      "-nic",
+      "none",
+      "-bios",
+      "none",
+      "-monitor",
+      "none",
+      "-serial",
+      "stdio",
+      "-device",
+      "loader,file=firmware.bin,addr=0x80000000,force-raw=on",
+      "-device",
+      "loader,file=virt.dtb,addr=0x82200000,force-raw=on",
+      "-device",
+      "loader,file=reset.bin,addr=0x82100000,cpu-num=0,force-raw=on"
+    ],
+    "last_event": "SBI_TIMER_OK",
+    "qemu": "QEMU emulator version 11.2.0",
+    "runner": "ed0af0e951f4d031d08ca4d19f23a3414f93348b3dc9de77e2ea4c91a1568378",
+    "terminal_excerpt": "SBI_TIMER_OK\n",
+    "token": null,
+    "transcript_sha256": "9ef5a9afc50b564a3783e2060cbf31ebf2061d9d1a3dd62dda574b73068128a9",
+    "verdict": "PASS"
+  }
+}

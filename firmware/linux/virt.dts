@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+/dts-v1/;
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    compatible = "riscv-virtio";
+    model = "Single-hart RV64 simulation";
+    chosen {
+        stdout-path = "/soc/serial@10000000";
+        bootargs = "earlycon=sbi console=ttyS0,115200 rdinit=/init loglevel=6";
+        linux,initrd-start = <0 0x84000000>;
+        linux,initrd-end = <0 INITRD_END>;
+    };
+    memory@80000000 {
+        device_type = "memory";
+        reg = <0 0x80000000 0 0x08000000>;
+    };
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        timebase-frequency = <10000000>;
+        cpu@0 {
+            compatible = "riscv";
+            device_type = "cpu";
+            reg = <0>;
+            status = "okay";
+            mmu-type = "riscv,sv39";
+            riscv,isa = "rv64imafdc_zicsr_zifencei_zicntr";
+            riscv,isa-base = "rv64i";
+            riscv,isa-extensions = "i", "m", "a", "f", "d", "c", "zicsr", "zifencei", "zicntr";
+            intc: interrupt-controller {
+                compatible = "riscv,cpu-intc";
+                #address-cells = <0>;
+                #interrupt-cells = <1>;
+                interrupt-controller;
+            };
+        };
+    };
+    soc {
+        compatible = "simple-bus";
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+        clint@2000000 {
+            compatible = "riscv,clint0";
+            reg = <0 0x02000000 0 0x10000>;
+            interrupts-extended = <&intc 3 &intc 7>;
+        };
+        plic: interrupt-controller@c000000 {
+            compatible = "sifive,plic-1.0.0", "riscv,plic0";
+            reg = <0 0x0c000000 0 0x4000000>;
+            #address-cells = <0>;
+            #interrupt-cells = <1>;
+            interrupt-controller;
+            interrupts-extended = <&intc 11 &intc 9>;
+            riscv,ndev = <31>;
+        };
+        serial@10000000 {
+            compatible = "ns16550a";
+            reg = <0 0x10000000 0 0x100>;
+            clock-frequency = <1843200>;
+            interrupt-parent = <&plic>;
+            interrupts = <10>;
+        };
+    };
+};
