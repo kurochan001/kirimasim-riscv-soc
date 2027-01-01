@@ -73,3 +73,12 @@ Run `make m7a-4` or `python3 tools/cva6.py all --case privilege`. The [firmware]
 - **Separate entries failed** in `python3 tools/cva6.py all --case split`. This changes only the `stvec` target by eight bytes. The last retired PC was `0x800000b8`, just before the S read of `mstatus`. The last RAM signature was `0x101` at cycle 450. Simulation stopped at 4,665 ns with `kirima-comb-not-converged`, component 23. The cause remains under investigation. This case requires the same observations for a pass.
 
 Both runs ended with five pending property attempts.
+
+## M7a-5 Sv39 in progress
+
+`make m7a-5` runs the executable control followed by the instruction page fault test. **The second case currently fails**, so the target exits with an error. Reproduce them separately with `python3 tools/cva6.py all --case mmu-exec` and `python3 tools/cva6.py all --case mmu`. See the [firmware](../firmware/cva6/mmu.S), [host checks](../tools/privilege_check.py) and the [Supervisor ISA sections on Sv39, SFENCE.VMA and scause](https://docs.riscv.org/reference/isa/priv/supervisor.html).
+
+[Runs on 2027-01-01](results/cva6-m7a-5.json) used kirimasim 0.7.5 in four-state VM mode. Seeds 0 and 73 gave identical event and retirement logs for each case. The two images differ only in the execute bit of the leaf for `0x40003000`.
+
+- **Executable page passed** in 876 cycles with 113 instructions retired. The S-mode load at `0x40000000` read `0x1111` at physical address `0x80003000`. After replacing the leaf at `0x80008000` and executing `sfence.vma`, the same load read `0x2222` at `0x80004000`. An invalid page load and a read-only page store raised causes 13 and 15. The handler verified each fault address and PC. The CPU executed a return jump at `0x40003000` from physical address `0x80005000` and completed an S environment call. Five property attempts remained pending.
+- **Execute disabled failed** after the same data signatures. The last retired instruction was the jump at `0x80000138`. The last AXI beat arrived at cycle 782. The bench reached its 8,192-cycle limit without observing cause 12. The host requires this cause and the faulting virtual address before accepting the exit.

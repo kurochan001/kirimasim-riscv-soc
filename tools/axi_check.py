@@ -175,7 +175,7 @@ def evaluate(case, text, trace, image):
             if case == "memory":
                 result.update(check_cpu(bus, trace))
             else:
-                result.update(privilege_check.check(bus, trace, DATA, EXIT))
+                result.update(privilege_check.check(bus, trace, DATA, EXIT, case))
         else:
             require(case == "burst" and end == ["burst", str(cycle)], "invalid burst completion")
             expected = [(BASE + SIZE - 32, 4)] * 2

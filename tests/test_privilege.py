@@ -37,3 +37,39 @@ class PrivilegeChecks(unittest.TestCase):
                         dict(writes=bus["writes"][:-1])]:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 check(bus | changes, trace, DATA, EXIT)
+
+    def test_sv39_execute_permission(self):
+        bus = dict(first=BASE, sc=[], atomic_returns=[],
+                   reads=[(BASE + x, 2) for x in (0x6010, 0x6000, 0x7000, 0x8000,
+                                                 0x3000, 0x4000, 0x8010, 0x5000)],
+                   writes=[(DATA, 1), (BASE + 0x8000, 1)] + [(DATA, 1)] * 3 + [(EXIT, 1)],
+                   strobes=[255] * 6, snapshots=[0x1111, 0x200010c7, 0x2222, 13, 15])
+        trace = """3 0x80000000 (0x30200073)
+1 0x80000004 (0x12000073)
+1 0x80000008 (0x18002373) x 6 0x8000000000080006
+1 0x8000000c (0x0004b303) x 6 0x1111
+1 0x80000010 (0x12000073)
+1 0x80000014 (0x0004b303) x 6 0x2222
+1 0x80000018 (0x142022f3) x 5 0xd
+1 0x8000001c (0x14302373) x 6 0x40001000
+1 0x80000018 (0x142022f3) x 5 0xf
+1 0x8000001c (0x14302373) x 6 0x40002000
+1 0x40003000 (0x000b0067)
+3 0x80000020 (0x342022f3) x 5 0x9
+"""
+        self.assertEqual(check(bus, trace, DATA, EXIT, "mmu-exec")["trap_causes"], [13, 15, 9])
+        for old, new in [("0x2222", "0x1111"), ("12000073", "00000013"),
+                         ("40002000", "40001000"), ("000b0067", "00000013")]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                check(bus, trace.replace(old, new), DATA, EXIT, "mmu-exec")
+        with self.assertRaises(ValueError):
+            check(bus, trace, DATA, EXIT, "mmu")
+        denied = trace.replace("1 0x40003000 (0x000b0067)",
+                               "1 0x80000018 (0x142022f3) x 5 0xc\n1 0x8000001c (0x14302373) x 6 0x40003000")
+        bus["writes"].insert(-1, (DATA, 1))
+        bus["strobes"].append(255)
+        bus["snapshots"].append(12)
+        with self.assertRaises(ValueError):
+            check(bus, denied, DATA, EXIT, "mmu")
+        bus["reads"].pop()
+        self.assertEqual(check(bus, denied, DATA, EXIT, "mmu")["trap_causes"], [13, 15, 12, 9])

@@ -10,7 +10,8 @@ from sim_common import ROOT, digest, hashes, relative, save, version
 BASE = 0x80000000
 SIZE = 65536
 FIRMWARE = ROOT / "firmware/cva6"
-PRIVILEGED = ("privilege", "split")
+MMU = ("mmu", "mmu-exec")
+PRIVILEGED = ("privilege", "split", *MMU)
 ISA = {"hello64": "rv64i", "memory": "rv64ia", **dict.fromkeys(PRIVILEGED, "rv64i_zicsr_zifencei")}
 TRACE = "trace_hart_0_commit.log"
 
@@ -59,7 +60,8 @@ def ram_image(elf):
 
 
 def source_for(case):
-    return FIRMWARE / (("privilege" if case == "split" else case) + ".S")
+    source = {"split": "privilege", "mmu-exec": "mmu"}.get(case, case)
+    return FIRMWARE / (source + ".S")
 
 
 def build(work, cc):
@@ -69,6 +71,8 @@ def build(work, cc):
            "-Wl,-n,-Ttext=0x80000000", relative(source, work), "-o", "firmware.elf"]
     if work.name == "split":
         cmd.insert(1, "-DSPLIT_VECTORS")
+    if work.name == "mmu-exec":
+        cmd.insert(1, "-DALLOW_EXEC")
     start = time.monotonic()
     subprocess.run(cmd, cwd=work, check=True)
     elf = work / "firmware.elf"
