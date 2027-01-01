@@ -11,8 +11,7 @@ import subprocess
 import sys
 import tomllib
 
-from ibex_check import CASES, TASKS, evaluate
-
+from ibex_check import CASES, IPC, TASKS, evaluate
 from sim_common import ROOT, digest, hashes, load, pinned_files, relative, run_sim, save, version
 
 BUILD = ROOT / "build/ibex"
@@ -25,7 +24,7 @@ RTL = BUILD / "rtl" / SOURCES["revision"]
 BASE, ENTRY, SIZE = 0x100000, 0x100080, 256 * 1024
 FLAGS = {"hello": [], "nonzero": ["-DNONZERO"], "spin": ["-DSPIN"], "timer": []}
 SUITES = {"m0": ("bus", "hello", "nonzero", "spin"), "m1": ("timer_bus", "timer"),
-          "m2": ("task",), "m3": ("preempt", "blocked")}
+          "m2": ("task",), "m3": ("preempt", "blocked"), "m4": tuple(IPC)}
 UNITS = {"bus": "bus_tb", "timer_bus": "timer_tb"}
 RTOS = FW / "freertos"
 KERNEL = tomllib.loads((RTOS / "sources.toml").read_text())
@@ -40,13 +39,16 @@ def freertos(case, work):
     port = KERNEL_DIR / "portable/GCC/RISC-V"
     includes = [RTOS, KERNEL_DIR / "include", port,
                 port / "chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions"]
-    files = [RTOS / name for name in ("vectors.S", "runtime.c", "app.c")]
+    app = "ipc.c" if case in IPC else "app.c"
+    files = [RTOS / name for name in ("vectors.S", "runtime.c", app)]
     files.extend(KERNEL_DIR / name for name in ("list.c", "tasks.c", "queue.c"))
     files.extend([port / "port.c", port / "portASM.S"])
     flags = ["-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections"]
     flags.extend("-I" + relative(p, work) for p in includes)
     if case in ("preempt", "blocked"):
         flags.append("-DPREEMPT")
+    if case in IPC:
+        flags.append("-DIPC_" + case.upper())
     return flags, files
 
 

@@ -23,3 +23,7 @@
 void soc_fail(void) __attribute__((noreturn));
 #define configASSERT(test) do { if (!(test)) soc_fail(); } while (0)
 #endif
+#ifdef IPC_MUTEX
+#define configUSE_MUTEXES                       1
+#define INCLUDE_uxTaskPriorityGet               1
+#endif

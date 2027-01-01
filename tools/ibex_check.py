@@ -4,7 +4,45 @@
 CASES = {"bus": "PASS", "hello": "PASS", "nonzero": "FAIL", "spin": "TIMEOUT",
          "timer_bus": "PASS", "timer": "PASS", "task": "PASS",
          "preempt": "PASS", "blocked": "TIMEOUT"}
-TASKS = {"task", "preempt", "blocked"}
+IPC = {
+    "queue": ["ipc_entry", "queue_wait", "ipc_peer", *["queue_written"] * 3, "queue_full",
+              *["queue_read"] * 3, "timeout_start", "timeout_end"],
+    "semaphore": ["ipc_entry", "sem_wait", "ipc_peer", "sem_signal", "sem_awake"],
+    "mutex": ["ipc_entry", "ipc_peer", "mutex_held", "mutex_wait", "mutex_inherited",
+              "mutex_acquired", "mutex_restored", "mutex_complete"],
+}
+CASES.update(dict.fromkeys(IPC, "PASS"))
+TASKS = {"task", "preempt", "blocked", *IPC}
+
+
+def check_ipc(case, log, symbols, retired, result):
+    errors = result["errors"]
+    names = {symbols[name]: name for name in IPC[case]}
+    trace = [(cycle, names[pc]) for cycle, pc, _ in retired if pc in names]
+    traps = [(int(r[1]), int(r[2], 16)) for r in log if r[0] == "trap"]
+    result.update(ipc_events=trace, timer_traps=[c for c, cause in traps if cause == 39])
+    if [name for _, name in trace] != IPC[case]:
+        errors.append("missing or reordered IPC events")
+        return
+    if any(cause not in (11, 39) for _, cause in traps):
+        errors.append("unexpected trap during IPC")
+    cycles = {name: cycle for cycle, name in reversed(trace)}
+    start = {"queue": "queue_wait", "semaphore": "sem_wait", "mutex": "ipc_entry"}
+    switches = [(start[case], "ipc_peer")]
+    if case == "queue":
+        switches.append(("queue_full", "queue_read"))
+        timeout = [cause for c, cause in traps if cycles["timeout_start"] < c < cycles["timeout_end"]]
+        if 11 not in timeout or timeout[timeout.index(11) + 1:].count(39) < 2:
+            errors.append("queue timeout without blocking for two ticks")
+    elif case == "semaphore":
+        switches.append(("sem_signal", "sem_awake"))
+    else:
+        switches.extend([("mutex_held", "mutex_wait"), ("mutex_wait", "mutex_inherited"),
+                         ("mutex_inherited", "mutex_acquired"), ("mutex_acquired", "mutex_restored"),
+                         ("mutex_restored", "mutex_complete")])
+    for begin, end in switches:
+        if not any(cycles[begin] < c < cycles[end] and cause == 11 for c, cause in traps):
+            errors.append(f"no context switch between {begin} and {end}")
 
 
 def check_tasks(case, log, symbols, retired, result):
@@ -159,7 +197,9 @@ def evaluate(run, text):
             cycles = result["cycles"] = int(cycle)
             if not 0 < cycles <= run["cycle_limit"] or (retired and retired[-1][0] > cycles):
                 errors.append("invalid terminal cycle")
-            if case in TASKS:
+            if case in IPC:
+                check_ipc(case, log, symbols, retired, result)
+            elif case in TASKS:
                 check_tasks(case, log, symbols, retired, result)
             if tag == "exit":
                 code, i_count, d_count = tail
@@ -183,8 +223,11 @@ def evaluate(run, text):
                     if (len(retired) < 2 or any(pc != symbols["spin"] or cycle < cycles - 16
                                                for cycle, pc, _ in retired[-2:])):
                         errors.append("no recent progress in the spin loop")
-        if console != {"hello": b"HELLO\n", "timer": b"TIMER_OK\n", "task": b"TASK_OK\n",
-                       "preempt": b"PREEMPT_OK\n"}.get(case, b""):
+        messages = {"hello": b"HELLO\n", "timer": b"TIMER_OK\n", "task": b"TASK_OK\n",
+                    "preempt": b"PREEMPT_OK\n"}
+        if case in IPC:
+            messages[case] = (case.upper() + "_OK\n").encode()
+        if console != messages.get(case, b""):
             errors.append("console mismatch")
     except (IndexError, ValueError, KeyError) as exc:
         errors.append(f"malformed trace: {exc}")

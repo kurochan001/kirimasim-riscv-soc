@@ -64,3 +64,15 @@ The first run downloads the MIT license and unmodified [FreeRTOS-Kernel](https:/
 | M3 `blocked` | With the same RAM image and timer delivery blocked, the timer asserted at 19,298. A never resumed. B’s counter reached 6,009 before the expected cycle limit of 60,000. |
 
 M3 compares the two RAM image hashes. The negative test requires A to block, the timer to assert and B to keep making progress near the limit. A host timeout fails the test.
+
+## M4 inter-task communication
+
+Run `make m4` or `python3 tools/ibex.py all --suite m4`. The [firmware](../firmware/ibex/freertos/ipc.c) checks API results and shared data. The host matches retired PCs to ELF symbols to check the order of operations between tasks and the `ecall` traps at context switches.
+
+[Results on 2027-01-01](results/ibex-m4.json) used the M3 environment. All three tests exited with code 0.
+
+| Test | Checks | Exit cycle |
+| --- | --- | ---: |
+| `queue` | A three-slot queue accepted three distinct values and rejected a fourth send. The receiver checked FIFO order and the remaining count after each read, then timed out on an empty queue after two ticks. | 24,527 |
+| `semaphore` | The receiver blocked on an empty binary semaphore, woke when the sender signaled, checked the payload and failed to acquire it again. | 19,328 |
+| `mutex` | While the lower-priority task held the lock, the higher-priority task failed to acquire it immediately and blocked. The owner inherited priority 2 and returned to priority 1 after release. The tasks checked that ownership intervals were exclusive. | 23,784 |

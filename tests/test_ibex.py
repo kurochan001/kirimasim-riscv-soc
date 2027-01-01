@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ibex
-from ibex_check import evaluate
+from ibex_check import check_ipc, evaluate
 
 
 class IbexInputs(unittest.TestCase):
@@ -150,3 +150,36 @@ class IbexChecks(unittest.TestCase):
         self.assertEqual(self.verdict("task", log, firmware=fw), "PASS")
         self.assertEqual(self.verdict("task", log.replace("trap 50", "trap 56"), firmware=fw),
                          "FAIL")
+
+class IpcChecks(unittest.TestCase):
+    @staticmethod
+    def errors(case, events, switches, ticks=()):
+        symbols = {name: i for i, name in enumerate(events)}
+        retired = [(i * 10, symbols[name], 3) for i, name in enumerate(events)]
+        traps = [["trap", str(c), "27" if c in ticks else "0b"] for c in sorted([*switches, *ticks])]
+        result = {"errors": []}
+        check_ipc(case, traps, symbols, retired, result)
+        return result["errors"]
+
+    def test_semaphore_switch(self):
+        marks = "ipc_entry sem_wait ipc_peer sem_signal sem_awake".split()
+        self.assertFalse(self.errors("semaphore", marks, [15, 35]))
+        self.assertTrue(self.errors("semaphore", marks, [5, 35]))
+        self.assertTrue(self.errors("semaphore", marks, [15]))
+
+    def test_priority_inheritance_order(self):
+        marks = ("ipc_entry ipc_peer mutex_held mutex_wait mutex_inherited "
+                 "mutex_acquired mutex_restored mutex_complete").split()
+        switches = [5, 25, 35, 45, 55, 65]
+        self.assertFalse(self.errors("mutex", marks, switches))
+        marks[4], marks[5] = marks[5], marks[4]
+        self.assertTrue(self.errors("mutex", marks, switches))
+
+    def test_queue_item_count_and_timeout(self):
+        marks = ("ipc_entry queue_wait ipc_peer queue_written queue_written queue_written "
+                 "queue_full queue_read queue_read queue_read timeout_start timeout_end").split()
+        switches = [15, 65, 101]
+        self.assertFalse(self.errors("queue", marks, switches, [103, 108]))
+        self.assertTrue(self.errors("queue", marks, switches, [108]))
+        self.assertTrue(self.errors("queue", marks, switches, [100, 108]))
+        self.assertTrue(self.errors("queue", marks[:4] + marks[5:], switches, [103, 108]))
