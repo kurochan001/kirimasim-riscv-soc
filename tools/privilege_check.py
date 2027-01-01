@@ -3,7 +3,8 @@
 
 from itertools import groupby
 
-from rv64 import BASE, DISABLED, MMU, MTIMECMP, SIZE, TIMER_START, require
+import io_check
+from rv64 import BASE, DISABLED, IO, MMU, MTIMECMP, SIZE, TIMER_START, require
 
 
 def retirements(trace, allow_exec):
@@ -131,7 +132,8 @@ def check(bus, trace, data, exit_addr, case="privilege", image=""):
         require(len(writes) >= 2, "missing PTE update")
         writes[1] = (BASE + 0x8000, 1)
     require(bus["writes"] == writes + [(exit_addr, 1)]
-            and all(b == 255 for b in bus["strobes"]) and not bus["sc"] and not bus["atomic_returns"],
+            and (case in IO or all(b == 255 for b in bus["strobes"]))
+            and not bus["sc"] and not bus["atomic_returns"],
             "unexpected firmware writes")
     modes = [mode for mode, _ in groupby(m for m, _, _, _ in commits)]
     causes = []
@@ -141,7 +143,11 @@ def check(bus, trace, data, exit_addr, case="privilege", image=""):
             require(mode == (op >> 28), "wrong trap handler mode")
             causes.append((mode, value))
     details = {}
-    if case == "timer":
+    if case in IO:
+        details = bus["io"]
+        expected_modes = [3, 1, 3]
+        expected_causes = io_check.check_commits(case, commits, bus)
+    elif case == "timer":
         details = check_timer(bus, commits)
         expected_modes = [3, 1] * 7 + [3]
         irq = 1 << 63

@@ -13,6 +13,14 @@ axi_aw_chan_t aw;
 axi_w_chan_t w;
 integer cycle;
 
+`ifdef CVA6_IO
+  `include "io_devices.svh"
+`else
+  wire io_read = 0, io_aw = 0, io_write = 0;
+  wire [2:0] io_size = 0;
+  wire [63:0] io_value = 0;
+`endif
+
 function automatic bit valid_range(input logic [63:0] addr, input logic [7:0] len,
                                     input logic [2:0] size);
     logic [63:0] bytes;
@@ -46,7 +54,10 @@ always @(posedge clk) begin
         end
 
         if (req.ar_valid && rsp.ar_ready) begin
-            if (HasTimer && (req.ar.addr == MtimeAddr || req.ar.addr == MtimecmpAddr)) begin
+            if (io_read) begin
+                if (req.ar.size != io_size || req.ar.len || req.ar.lock || req.ar.burst !== 1)
+                    $fatal(1, "invalid device read");
+            end else if (HasTimer && (req.ar.addr == MtimeAddr || req.ar.addr == MtimecmpAddr)) begin
                 if (req.ar.size != 3 || req.ar.len || req.ar.lock || req.ar.burst !== 1)
                     $fatal(1, "invalid mtime read");
             end else if (!valid_range(req.ar.addr, req.ar.len, req.ar.size) || req.ar.burst !== 1 ||
@@ -58,7 +69,8 @@ always @(posedge clk) begin
             rsp.r_valid <= 1;
             rsp.r.id <= req.ar.id;
             rsp.r.last <= req.ar.len == 0;
-            if (HasTimer && req.ar.addr == MtimeAddr) rsp.r.data <= mtime;
+            if (io_read) rsp.r.data <= io_value;
+            else if (HasTimer && req.ar.addr == MtimeAddr) rsp.r.data <= mtime;
             else if (HasTimer && req.ar.addr == MtimecmpAddr) rsp.r.data <= mtimecmp;
             else rsp.r.data <= ram[req.ar.addr[15:3]];
             rsp.r.resp <= req.ar.lock ? axi_pkg::RESP_EXOKAY : axi_pkg::RESP_OKAY;
@@ -79,7 +91,10 @@ always @(posedge clk) begin
         end
 
         if (req.aw_valid && rsp.aw_ready) begin
-            if (req.aw.addr == Exit || (HasTimer && req.aw.addr == MtimecmpAddr)) begin
+            if (io_aw) begin
+                if (req.aw.len || req.aw.size != io_size || req.aw.atop || req.aw.lock)
+                    $fatal(1, "invalid device write");
+            end else if (req.aw.addr == Exit || (HasTimer && req.aw.addr == MtimecmpAddr)) begin
                 if (req.aw.len || req.aw.size != 3 || req.aw.atop || req.aw.lock)
                     $fatal(1, "invalid MMIO write");
             end else if (!valid_range(req.aw.addr, req.aw.len, req.aw.size))
@@ -126,7 +141,7 @@ always @(posedge clk) begin
             end
             if (aw.lock || reservation_addr[63:3] == wr_addr[63:3]) reserved <= 0;
             if (HasTimer && wr_addr == MtimecmpAddr) mtimecmp <= w.data;
-            else if (wr_addr != Exit && (!aw.lock || success)) ram[wr_addr[15:3]] <= after_word;
+            else if (!io_write && wr_addr != Exit && (!aw.lock || success)) ram[wr_addr[15:3]] <= after_word;
             buffered <= 0;
             if (w.last) begin
                 writing <= 0;
@@ -163,7 +178,7 @@ always @(posedge clk) if (rst_n) begin
         $display("AXI r %0d %h %h %b %h", cycle, rsp.r.id, rsp.r.data, rsp.r.last, rsp.r.resp);
     if (rsp.b_valid && req.b_ready) begin
         $display("AXI b %0d %h %h", cycle, rsp.b.id, rsp.b.resp);
-        if (aw.addr != Exit && aw.addr != MtimecmpAddr)
+        if (!io_write && aw.addr != Exit && aw.addr != MtimecmpAddr)
             $display("AXI mem %0d %h %h", cycle, aw.addr, ram[aw.addr[15:3]]);
     end
 end

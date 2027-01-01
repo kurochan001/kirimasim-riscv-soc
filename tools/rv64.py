@@ -14,7 +14,8 @@ DISABLED = (1 << 64) - 1
 SIZE = 65536
 FIRMWARE = ROOT / "firmware/cva6"
 MMU = ("mmu", "mmu-exec")
-PRIVILEGED = ("privilege", "split", "rdtime", "timer", *MMU)
+IO = ("plic", "uart")
+PRIVILEGED = (*IO, "privilege", "split", "rdtime", "timer", *MMU)
 ISA = {"hello64": "rv64i", "memory": "rv64ia", **dict.fromkeys(PRIVILEGED, "rv64i_zicsr_zifencei")}
 TRACE = "trace_hart_0_commit.log"
 
@@ -63,6 +64,8 @@ def ram_image(elf):
 
 
 def source_for(case):
+    if case in IO:
+        return FIRMWARE / "io.S"
     source = {"split": "privilege", "mmu-exec": "mmu"}.get(case, case)
     return FIRMWARE / (source + ".S")
 
@@ -72,6 +75,8 @@ def build(work, cc):
     source = source_for(work.name)
     cmd = [cc, "-march=" + ISA[work.name], "-mabi=lp64", "-mno-relax", "-nostdlib",
            "-Wl,-n,-Ttext=0x80000000", relative(source, work), "-o", "firmware.elf"]
+    if work.name == "plic":
+        cmd.insert(1, "-DPLIC")
     if work.name == "split":
         cmd.insert(1, "-DSPLIT_VECTORS")
     if work.name == "mmu-exec":

@@ -7,6 +7,10 @@
     cfg.NrNonIdempotentRules = 1;
     cfg.NonIdempotentAddrBase = 64'h0200_0000;
     cfg.NonIdempotentLength = 64'h1_0000;
+`elsif CVA6_IO
+    cfg.NrNonIdempotentRules = 2;
+    cfg.NonIdempotentAddrBase = {64'h1000_0000, 64'h0c00_0000};
+    cfg.NonIdempotentLength = {64'h1000, 64'h0400_0000};
 `endif
     return build_config_pkg::build_config(cfg);
   endfunction
@@ -40,3 +44,7 @@
   assign mtime = '0;
 `endif
   wire timer_irq = HasTimer && (mtime >= mtimecmp);
+  wire supervisor_irq;
+`ifndef CVA6_IO
+  assign supervisor_irq = 0;
+`endif

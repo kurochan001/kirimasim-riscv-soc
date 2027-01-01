@@ -3,8 +3,9 @@
 
 from collections import deque
 
+import io_check
 import privilege_check
-from rv64 import BASE, DISABLED, MTIMECMP, PRIVILEGED, SIZE, TIMER_START, require
+from rv64 import BASE, DISABLED, IO, MTIMECMP, PRIVILEGED, SIZE, TIMER_START, require
 
 MTIME = 0x0200bff8
 EXIT = 0x10000008
@@ -13,7 +14,7 @@ MIXED = 0xDEADBEEFBBCCAA88
 RESERVED = 0x1FFFFFFFF
 
 
-def replay(text, image, timer=False, compare=False):
+def replay(text, image, timer=False, compare=False, io=None):
     # The device updates packed words. This model updates individual bytes
     # from the observed byte enables and computes each address from the index.
     ram = bytearray().join(bytes.fromhex(w)[::-1] for w in image.splitlines()) if image else bytearray(SIZE)
@@ -34,6 +35,10 @@ def replay(text, image, timer=False, compare=False):
     mem_check = None
     first = None
     for line in text.splitlines():
+        if line.startswith("IO "):
+            require(io is not None and len(line.split()) >= 3, "unexpected device event")
+            io.observed.append(line.split()[1:])
+            continue
         if line.startswith("MTIP "):
             _, tick, level, now, limit = line.split()
             require(compare and 0 <= int(tick) <= 8192, "unexpected timer transition")
@@ -52,11 +57,20 @@ def replay(text, image, timer=False, compare=False):
             ident, addr, length, size, lock = fields[:5]
             ident, addr = int(ident, 16), int(addr, 16)
             count, size, lock = int(length) + 1, int(size), int(lock)
-            require(0 < count <= 256 and size == 3 and addr % 8 == 0 and lock in (0, 1),
-                    "invalid aligned 64-bit request")
+            device = io is not None and addr < BASE and addr != EXIT
+            if device:
+                expected = io.address(tag, addr, size, count, lock, c)
+                if tag == "ar":
+                    read_bursts.append((addr, count))
+                    reads.append((ident, expected, 1, 0))
+                    continue
+                require(int(fields[5], 16) == 0, "device atomic")
+            else:
+                require(0 < count <= 256 and size == 3 and addr % 8 == 0 and lock in (0, 1),
+                        "invalid aligned 64-bit request")
             time_read = timer and tag == "ar" and addr == MTIME and count == 1 and lock == 0
             compare_access = compare and addr == MTIMECMP and count == 1 and not lock
-            require(time_read or compare_access or (BASE <= addr <= BASE + SIZE - count * 8 and
+            require(device or time_read or compare_access or (BASE <= addr <= BASE + SIZE - count * 8 and
                      (addr & 4095) + count * 8 <= 4096) or
                     (tag == "aw" and addr == EXIT and count == 1), "address range")
             if tag == "ar":
@@ -82,7 +96,8 @@ def replay(text, image, timer=False, compare=False):
                 require(atop in (0, 32, 48) and not (lock and atop), "unknown AXI atomic")
                 require(not (lock or atop) or (addr == DATA and count == 1), "atomic geometry")
                 pending = (ident, addr, count, lock, atop, c)
-                write_bursts.append((addr, count))
+                if not device:
+                    write_bursts.append((addr, count))
         elif tag == "kill":
             require(not fields and reservation is not None, "spurious reservation loss")
             reservation = None
@@ -104,13 +119,15 @@ def replay(text, image, timer=False, compare=False):
             require(tuple(int(f, 16) for f in fields) == (ident, status), f"write response at {c}")
             if addr == MTIMECMP:
                 require(c >= compare_writes[-1][0], "early compare response")
-            elif addr != EXIT:
+            elif addr >= BASE:
                 mem_check = (c, addr, int.from_bytes(ram[addr-BASE:addr-BASE+8], "little"))
-            else:
+            elif addr == EXIT:
                 stops.append(c)
             pending = None
         elif tag == "mem":
             require((c, *(int(f, 16) for f in fields)) == mem_check, f"RAM mismatch at {c}")
+            if io and not snapshots:
+                io.marker = c
             snapshots.append(mem_check[2])
             mem_check = None
         else:
@@ -118,6 +135,12 @@ def replay(text, image, timer=False, compare=False):
         if pending and pending[2] and len(beats) >= pending[2]:
             ident, start, count, lock, atop, aw_cycle = pending
             w_minus_aw.append(beats[0][3] - aw_cycle)
+            if io and start < BASE and start != EXIT:
+                data, strobe, last, wc = beats.popleft()
+                require(last == 1, "device WLAST")
+                io.write(start, data, strobe, max(wc, aw_cycle))
+                pending = (ident, start, 0, 0, 0, aw_cycle)
+                continue
             success = lock and reservation == (start, ident)
             if lock:
                 exclusive.append(int(success))
@@ -126,6 +149,8 @@ def replay(text, image, timer=False, compare=False):
                 addr = start + 8 * index
                 data, strobe, last, _ = beats.popleft()
                 require(last == (index + 1 == count), "incorrect WLAST")
+                if io:
+                    require(strobe == 255, "partial RAM signature")
                 if addr == MTIMECMP:
                     require(strobe == 255 and not lock and not atop and 0 <= data <= DISABLED,
                             "bad mtimecmp write")
@@ -155,7 +180,7 @@ def replay(text, image, timer=False, compare=False):
             pending = (ident, start, 0, int(success), 0, aw_cycle)
 
     require(not (reads or beats or pending or mem_check or reservation), "undrained AXI transaction")
-    return dict(mtime=mtime, compare_writes=compare_writes, compare_reads=compare_reads, edges=edges,
+    return dict(io=io.finish() if io else None, mtime=mtime, compare_writes=compare_writes, compare_reads=compare_reads, edges=edges,
                 reads=read_bursts, writes=write_bursts, strobes=strobes, sc=exclusive,
                 atomic_returns=returns, snapshots=snapshots, revocations=kills, first=first,
                 stops=stops, data_skew=w_minus_aw, last_cycle=prev, **stalls)
@@ -192,7 +217,8 @@ def evaluate(case, text, trace, image):
     result = {"errors": []}
     try:
         require(case == "burst" or image, "missing CPU image")
-        bus = replay(text, image, timer=case in ("rdtime", "timer"), compare=case == "timer")
+        bus = replay(text, image, timer=case in ("rdtime", "timer"), compare=case == "timer",
+                     io=io_check.Device(case) if case in IO else None)
         terminal = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
         require(len(terminal) == 1, "expected one terminal event")
         end = terminal[0]

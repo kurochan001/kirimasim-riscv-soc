@@ -158,12 +158,19 @@ def run(work, args):
            "-f", relative(listing, work), relative(tb, work)]
     if work.name in ("rdtime", "timer"):
         cmd.insert(5, "+define+CVA6_TIMER")
+    if work.name in rv64.IO:
+        cmd.insert(5, "+define+CVA6_IO")
+        if work.name == "plic":
+            cmd.insert(6, "+define+CVA6_PLIC")
+        inputs.append(SIM / "io_devices.svh")
     record = {"test": work.name, "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
               "revisions": {key: v["revision"] for key, v in LOCK["repositories"].items()},
               "simulator": version(exe), "command": ["kirimasim", *cmd[1:]], "seed": args.seed,
               "inputs": hashes(inputs)}
     if work.name in ("rdtime", "timer"):
         record["configuration"] += ", mtime at 0x0200bff8, one tick per clock, non-idempotent 0x02000000-0x0200ffff"
+    if work.name in rv64.IO:
+        record["configuration"] += ", non-idempotent PLIC and UART, device=" + work.name
     if args.vector_mux:
         record["configuration"] += ", direct trap base selected with if/else"
     record.update(run_sim(cmd, work, args.wall_limit, markers))

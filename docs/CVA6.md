@@ -130,3 +130,19 @@ With `SstcEn=0`, M can set and clear STIP in `mip`. See the [Machine ISA section
 | 1 | 420 | 648 | 684 | 699 |
 | 2 | 844 | 1072 | 1094 | 1107 |
 | 3 | 1214 | 1442 | 1464 | 1477 |
+
+## M7a-6 PLIC, UART and speculative reads
+
+Run `make m7a-6-io` for the two device tests or `make m7a-6` for all four M7a-6 cases. The device commands are `python3 tools/cva6.py all --case plic --vector-mux` and `python3 tools/cva6.py all --case uart`. The [firmware](../firmware/cva6/io.S) runs each probe in S mode. The [device models](../sim/cva6/io_devices.svh) cover a single source and S context, or a polled UART with one queued byte and immediate transmit. Serial bit timing, FIFOs and multi-source arbitration remain untested.
+
+- **PLIC** uses base `0x0c000000`, source 10 and context 1. The threshold initially equals the priority, then falls to zero. The handler verifies external interrupt cause 9 with the interrupt bit set, claims ID 10 at `0x0c201004`, writes the same ID to complete and checks that SEIP cleared. See the [PLIC memory map](https://docs.riscv.org/reference/plic/plic-memory-map.html), [claim](https://docs.riscv.org/reference/plic/v1.0.0/plic-claims.html) and [completion](https://docs.riscv.org/reference/plic/plic-completion.html) sections.
+- **UART** uses byte registers at `0x10000000` following the [TL16C550C register summary](https://www.ti.com/lit/ds/symlink/tl16c550c.pdf#page=23). The program sets divisor 1 and 8N1, transmits `0x4b`, reads `0xa5` once and echoes it. Line status changes from `0x61` to `0x60`.
+
+The bench checks cache exclusion and the non-idempotent attribute separately at each consuming register. A taken branch at `0x80000200` skips a load at `0x80000204`. The [host](../tools/io_check.py) requires that load to reach decode, a real misprediction to `0x8000020c`, and no retirement of the skipped load. The correct path writes `0x55` to RAM and fences before the device read. The checker verifies its bus order, lane masks, side effects and load result. No claim or receive read preceded the marker.
+
+[Measured on 2027-01-01](results/cva6-m7a-6-io.json) in kirimasim 0.7.5, four-state VM. Each case produced identical bus and retirement logs for seeds 0 and 73. Both exited with code 0 and five property attempts pending.
+
+| Case | Wrong-path decode | Redirect | RAM marker | Device read | Exit | Retired |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PLIC | 535 | 536 | 560 | 570 | 666 | 90 |
+| UART | 459 | 460 | 488 | 498 | 575 | 69 |
