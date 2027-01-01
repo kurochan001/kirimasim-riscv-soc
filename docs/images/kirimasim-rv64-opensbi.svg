@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="224" viewBox="0 0 640 224">
+  <title>kirimasim RV64 UART excerpt from OpenSBI v1.10</title>
+  <desc>Lines 2–10, 12 and 46–48 of linux-kirimasim-uart.txt. The divider marks omitted output.</desc>
+  <rect width="640" height="224" fill="#000"/>
+  <g font-family="Menlo, Consolas, Liberation Mono, monospace" font-size="15" fill="#d0d0d0" xml:space="preserve">
+    <text x="8" y="15">OpenSBI v1.10</text>
+    <text x="8" y="30">&#160;&#160;&#160;____                    _____ ____ _____</text>
+    <text x="8" y="44">&#160;&#160;/ __ \                  / ____|  _ \_   _|</text>
+    <text x="8" y="58">&#160;| |  | |_ __   ___ _ __ | (___ | |_) || |</text>
+    <text x="8" y="72">&#160;| |  | | '_ \ / _ \ '_ \ \___ \|  _ &lt; | |</text>
+    <text x="8" y="86">&#160;| |__| | |_) |  __/ | | |____) | |_) || |_</text>
+    <text x="8" y="100">&#160;&#160;\____/| .__/ \___|_| |_|_____/|____/_____|</text>
+    <text x="8" y="114">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;| |</text>
+    <text x="8" y="128">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;|_|</text>
+    <text x="8" y="149">Platform Name               : Single-hart RV64 simulation</text>
+    <path d="M8 162H632" stroke="#454545" stroke-dasharray="3 5"/>
+    <text x="8" y="182">Domain0 Next Address        : 0x0000000080200000</text>
+    <text x="8" y="198">Domain0 Next Arg1           : 0x0000000082200000</text>
+    <text x="8" y="214">Domain0 Next Mode           : S-mode</text>
+  </g>
+</svg>

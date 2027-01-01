@@ -42,11 +42,14 @@ We verified Ibex M0–M6 and CVA6 M7a-1 through M7a-7 in kirimasim. On Ibex, Fre
 - Follow the [CVA6 run guide](docs/CVA6.md) and run `make m7a-1` for the first fetch and `make m7a-2` for the fixed RV64 test. Run `make m7a-3` for AXI bursts, byte enables and atomic operations. Run `make m7a-4` for privilege transitions and PMP. Separate trap entries use a [simulation workaround](docs/CVA6.md#trap-vector-selection). Run `make m7a-5` for Sv39 remapping and instruction, load and store page faults. Run `make m7a-6` for time reads, timer forwarding, PLIC and UART tests. Compare the two platforms with `make m7a-7`.
 - Run `make m7b-build` to create the [xv6 kernel and RAM disk](docs/XV6.md). Run `make m7b-banner` to check the first xv6 UART output in kirimasim. The isolated kernel tests are `make m7b-timer` and `make m7b-permissions`.
 
-### 64-bit Linux shell in QEMU
+### 64-bit Linux boot progress
 
-This screenshot shows the virtual serial console during the [QEMU boot test](docs/LINUX.md#software-check-in-qemu). The BusyBox shell returned `riscv64` for `uname -m` and displayed the `#` prompt after each command. Run `make linux-console` to try it locally.
+| kirimasim · Kernel entry on CVA6 RTL | QEMU · Commands in the BusyBox shell |
+| --- | --- |
+| ![kirimasim UART excerpt showing OpenSBI v1.10 announcing 0x80200000 and S-mode](docs/images/kirimasim-rv64-opensbi.svg) | ![QEMU console showing the BusyBox shell reporting riscv64, Linux 6.18.71-0-lts and PID 1, followed by SOC_OK_786632 and a fresh prompt](docs/images/qemu-rv64-linux-shell.png) |
+| This rendering shows an excerpt from the [saved UART output](docs/results/linux-kirimasim-uart.txt). The [commit trace](docs/results/linux-kernel-entry.json) confirms that CVA6 executed the first Linux instruction at the address OpenSBI announced. | This screenshot shows the virtual serial console during the [QEMU boot test](docs/LINUX.md#software-check-in-qemu). The shell returned `riscv64` for `uname -m` and displayed the next `#` prompt. |
 
-![QEMU console showing the BusyBox shell reporting riscv64, Linux 6.18.71-0-lts and PID 1, followed by SOC_OK_786632 and a fresh prompt](docs/images/qemu-rv64-linux-shell.png)
+Run `make linux-console` to try the QEMU shell locally.
 
 ## Run the repository checks
 

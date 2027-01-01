@@ -6,6 +6,8 @@
 
 **2027年1月1日、CVA6 が Linux 6.18.71 の先頭命令を S モードで実行しました。** OpenSBI v1.10 が表示した移行先と、CVA6 の命令ログおよび命令確定ログを照合しました。[実行条件、ログ抜粋、SHA-256](results/linux-kernel-entry.json) を保存しています。
 
+[UART 出力の全文](results/linux-kirimasim-uart.txt)は、記録した `events.log` の `UART tx` バイトを送信順に並べ、改行を LF に統一したものです。[README の図](images/kirimasim-rv64-opensbi.svg)はこのログの 2～10 行目、12 行目、46～48 行目を抜粋して表示しています。
+
 | 観測点 | サイクル | 確認した内容 |
 | --- | ---: | --- |
 | UART の最初の送信 | 1,751,665 | 続いて `OpenSBI v1.10` を出力 |

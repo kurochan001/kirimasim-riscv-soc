@@ -9,6 +9,11 @@ We matched the address printed by OpenSBI v1.10 against the CVA6 instruction
 and commit traces. The [run record](results/linux-kernel-entry.json) includes
 the settings, trace excerpts and SHA-256 hashes.
 
+The [full UART transcript](results/linux-kirimasim-uart.txt) preserves the
+`UART tx` bytes from `events.log` in order, with line endings normalized to LF.
+The [README illustration](images/kirimasim-rv64-opensbi.svg) renders lines
+2–10, 12 and 46–48 of that transcript.
+
 | Observation | Cycle | Evidence |
 | --- | ---: | --- |
 | First UART byte | 1,751,665 | The `OpenSBI v1.10` banner followed. |

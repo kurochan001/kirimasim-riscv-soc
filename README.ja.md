@@ -42,11 +42,14 @@ Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。Ibex �
 - [CVA6 の実行手順と記録](docs/CVA6.ja.md)に沿って、`make m7a-1` で初回フェッチ、`make m7a-2` で RV64 の固定試験、`make m7a-3` で AXI バースト、部分書き込み、アトミック操作を検査できます。`make m7a-4` は特権レベルの遷移と PMP を検査します。例外入口を分けた試験には[シミュレーション上の回避策](docs/CVA6.ja.md#例外入口の選択)を使います。`make m7a-5` は Sv39 の再マッピングと命令・読み出し・書き込みのページフォルトを検査します。`make m7a-6` では時刻取得、タイマ中継、PLIC、UART を検査します。`make m7a-7` で最小構成と共通基盤を比較します。
 - `make m7b-build` で [xv6 カーネルと RAM ディスク](docs/XV6.ja.md)を作成できます。 `make m7b-banner` で kirimasim 上の xv6 の最初の UART 出力を検査します。カーネルの単体試験は `make m7b-timer` と `make m7b-permissions` です。
 
-### QEMU 上の 64bit Linux シェル
+### 64bit Linux の起動状況
 
-[QEMU での起動試験](docs/LINUX.ja.md#qemu-でのソフトウェア試験)で撮影した仮想シリアルコンソールです。BusyBox のシェルで `uname -m` が `riscv64` を返し、各コマンドの実行後に `#` プロンプトが再表示されました。`make linux-console` で同じ環境を操作できます。
+| kirimasim · CVA6 RTL でカーネルの実行開始 | QEMU · BusyBox シェルでコマンド実行 |
+| --- | --- |
+| ![kirimasim の UART ログ抜粋。OpenSBI v1.10 が移行先 0x80200000 と S モードを表示](docs/images/kirimasim-rv64-opensbi.svg) | ![QEMU 上の BusyBox シェルで riscv64、Linux 6.18.71-0-lts、PID 1 を確認し、最後に SOC_OK_786632 と次のプロンプトが表示された画面](docs/images/qemu-rv64-linux-shell.png) |
+| 保存した [UART 出力](docs/results/linux-kirimasim-uart.txt)の抜粋です。OpenSBI が示した移行先で Linux の先頭命令が実行されたことを[命令確定ログ](docs/results/linux-kernel-entry.json)で確認しました。 | [QEMU での起動試験](docs/LINUX.ja.md#qemu-でのソフトウェア試験)で撮影した仮想シリアルコンソールです。`uname -m` が `riscv64` を返し、次の `#` プロンプトが表示されました。 |
 
-![QEMU 上の BusyBox シェルで riscv64、Linux 6.18.71-0-lts、PID 1 を確認し、最後に SOC_OK_786632 と次のプロンプトが表示された画面](docs/images/qemu-rv64-linux-shell.png)
+QEMU のシェルは `make linux-console` で操作できます。
 
 ## 手元で実行できる検査
 
