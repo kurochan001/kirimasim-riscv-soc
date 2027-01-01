@@ -52,7 +52,10 @@ def status(work, diagnostic=False):
             data = load(result)
             parts += [data.get("error") or data.get("uart_check", "finished")]
         else:
-            end = datetime.fromtimestamp(start + run["wall_limit"])
+            limit = work / "limit"
+            seconds = (int(limit.read_text()) if work.name == "linux-native" and limit.exists()
+                       else run["wall_limit"])
+            end = datetime.fromtimestamp(start + seconds)
             parts += ["host deadline ~" + end.strftime("%m-%d %H:%M:%S")]
     lines = ["  ".join(parts)]
     if event.exists():
@@ -75,7 +78,10 @@ if __name__ == "__main__":
     base = BUILD / "diagnostic" if args.verilator else BUILD
     try:
         while True:
-            print("\n".join(status(base / name, args.verilator) for name in ("sbi", "linux")), flush=True)
+            names = ["sbi", "linux"]
+            if not args.verilator and (base / "linux-native/inputs.json").exists():
+                names.append("linux-native")
+            print("\n".join(status(base / name, args.verilator) for name in names), flush=True)
             if not args.follow:
                 break
             time.sleep(15)

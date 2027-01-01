@@ -49,3 +49,9 @@ M7a のトラップベクタ選択の修正、4 状態 VM、シード 0 を使�
 kirimasim 用の入力ができたら `python3 tools/linux_diagnostic.py sbi` または `python3 tools/linux_diagnostic.py linux` で、同じ RAM と端末入力を別の作業場所にコピーしてハッシュを照合します。診断用の実行ファイルは共通なので 1 件ずつ実行します。`python3 tools/linux_status.py --verilator` で出力を確認できます。
 
 [Verilator 5.054 の記録](results/linux-sbi-verilator.json)では 4,327,879 サイクルで S モードの試験プログラムに入り、MTIP が 2 回立ち上がって解除されました。`SBI_TIMER_OK` を出力し、4,436,455 サイクルで最後の書き込み応答を確認しました。Linux の診断は 4,405,865 サイクルで S モードの `0x80200000` に入り、カーネルの初期メッセージを出力しました。これらは Verilator の測定値です。リセット時の数え方により、命令ログとテストベンチのカウンタに 1 サイクルの差があります。
+
+### 実行中のネイティブ試験を延長する
+
+`build/cva6/linux/inputs.json` の作成後に `make rtl-linux-native` を実行すると、準備済みの入力を照合し、`build/cva6/linux-native/` で独立したネイティブ試験を開始します。RAM とシードは共通で、シェルの応答確認用の番号は毎回変えます。既存の試験は上書きしません。初期上限はコンパイル込みで 7 日間です。開始時は `NATIVE_LINUX_SECONDS` で指定できます。空き容量が 25 GiB を下回るとネイティブ試験を停止します。進捗は `make linux-status` で確認できます。
+
+実行中に `python3 tools/linux_native.py --extend-to 864000` を実行すると、元の開始時刻から**通算 10 日間**に延長できます。CPU のリセットは不要です。上限の短縮は受け付けません。サイクル数の上限と、別に実行中の VM 版の試験は変わりません。

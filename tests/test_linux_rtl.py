@@ -68,3 +68,12 @@ class LinuxPlatform(unittest.TestCase):
         self.assertEqual(recent_pc(trace, False), (93, "M", 0x80000100))
         trace.write_text("  4310000 0x80200000 S (0x00005a4d)\n")
         self.assertEqual(recent_pc(trace, True), (4310000, "S", 0x80200000))
+
+    def test_live_extension(self):
+        from linux_native import deadline
+        deadline(self.work, 72 * 3600)
+        deadline(self.work, 7 * 86400)
+        for limit in (0, -1, 7 * 86400, 72 * 3600):
+            with self.assertRaises(ValueError):
+                deadline(self.work, limit)
+        self.assertEqual((self.work / "limit").read_text(), "604800\n")

@@ -97,3 +97,18 @@ write acknowledgement at cycle 4,436,455. The Linux diagnostic entered
 S-mode at `0x80200000` at cycle 4,405,865 and printed its early kernel
 messages. These counts belong to Verilator. The tracer and testbench
 counters differ by one cycle at reset.
+
+### Extending the native run
+
+Once `build/cva6/linux/inputs.json` exists, `make rtl-linux-native` checks
+the prepared inputs and starts an independent native run in
+`build/cva6/linux-native/`. The RAM and seed stay the same. It chooses a
+fresh shell challenge and refuses to overwrite an existing run. The default
+limit is seven days including compilation. Use `NATIVE_LINUX_SECONDS` to
+set a different initial value. The native runner stops if free disk space
+drops below 25 GiB. Check progress with `make linux-status`.
+
+For a running native test, `python3 tools/linux_native.py --extend-to 864000`
+sets the **total** limit to ten days from the original start. The monitor
+reads the updated limit without resetting the core. It accepts extensions
+only. This leaves the cycle limit and the separate VM runs unchanged.

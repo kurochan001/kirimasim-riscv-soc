@@ -100,3 +100,8 @@ rtl-linux:
 
 linux-status:
 	$(PYTHON) tools/linux_status.py
+
+NATIVE_LINUX_SECONDS ?= 604800
+.PHONY: rtl-linux-native
+rtl-linux-native:
+	$(PYTHON) tools/linux_native.py --wall-limit $(NATIVE_LINUX_SECONDS)
