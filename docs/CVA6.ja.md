@@ -62,3 +62,14 @@ python3 tools/cva6.py all --case memory
 - [CPU 試験](../firmware/cva6/memory.S)ではバイト、半ワード、ワードの各書き込みで `0xdeadbeefbbccaa88` を作りました。最初の SC は 0 を返して `0x1ffffffff` を格納しました。2 回目の LR の予約をテストベンチで取り消すと、SC は 1 を返し、値は変化しませんでした。`amoadd.d` は `0x1ffffffff` を返して `0x200000001` を格納し、`amoswap.d` はその加算結果を返して元の混合値に戻しました。70 命令が確定し、607 サイクルで終了コード 0 を確認しました。
 
 対象は単一の予約、64bit のアトミック加算と交換、上記の転送です。他の AMO と複数 hart のコヒーレンシは未検証です。上流の命令トレーサーでストアのアドレスキューが空という警告が出ました。アドレスとデータは AXI 転送と RAM の直接観測、レジスタ結果は命令確定ログで照合しました。終了時に評価中のプロパティは 5 件です。
+
+## M7a-4　特権モード
+
+`make m7a-4` または `python3 tools/cva6.py all --case privilege` で実行します。[ファームウェア](../firmware/cva6/privilege.S)は M・S モードで同じ直接モードの例外入口を使い、例外前の特権レベル、原因、例外 PC を確認します。[ホスト側](../tools/privilege_check.py)は命令が完了したモード、例外原因の読み出し、AXI 転送を照合します。根拠は [Machine ISA の例外委譲と物理メモリ保護](https://docs.riscv.org/reference/isa/priv/machine.html)および [Supervisor ISA の例外関連 CSR と SRET](https://docs.riscv.org/reference/isa/priv/supervisor.html) です。
+
+[2027-01-01 の記録](results/cva6-m7a-4.json)は kirimasim 0.7.5 の 4 値 VM で取得しました。各ケースでシード 0 と 73 のイベントと命令完了ログが一致しました。
+
+- **共通入口は合格**。189 命令、980 サイクルで正常終了しました。MRET で S、SRET で U に移りました。S からの `mstatus` と U からの `sstatus` の読み出しはそれぞれ S で原因 2 を記録しました。U は `0x80002000` を読み書きできました。`0x80004000` を読むと S で原因 5 が発生し、`stval` は同じアドレスを示しました。禁止した 4 KiB ページに対する AXI 読み出しはありませんでした。U と S の環境呼び出しはそれぞれ S と M に届き、原因は 8 と 9 でした。
+- **別々の入口は失敗**。`python3 tools/cva6.py all --case split` で `stvec` の宛先だけを 8 バイトずらします。最後に完了した PC は S からの `mstatus` 読み出し直前の `0x800000b8`、最後の RAM 記録はサイクル 450 の `0x101` でした。4,665 ns で `kirima-comb-not-converged`（component 23）が発生し、停止しました。原因は調査中です。合格条件は共通入口と同じです。
+
+どちらも終了時に 5 件のプロパティ判定が保留中でした。

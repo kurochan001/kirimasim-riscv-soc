@@ -10,8 +10,14 @@ from sim_common import ROOT, digest, hashes, relative, save, version
 BASE = 0x80000000
 SIZE = 65536
 FIRMWARE = ROOT / "firmware/cva6"
-ISA = {"hello64": "rv64i", "memory": "rv64ia"}
+PRIVILEGED = ("privilege", "split")
+ISA = {"hello64": "rv64i", "memory": "rv64ia", **dict.fromkeys(PRIVILEGED, "rv64i_zicsr_zifencei")}
 TRACE = "trace_hart_0_commit.log"
+
+
+def require(test, message):
+    if not test:
+        raise ValueError(message)
 
 
 def place_images(regions, base=BASE, capacity=SIZE):
@@ -52,11 +58,17 @@ def ram_image(elf):
     return "".join(f"{w:016x}\n" for w, in struct.iter_unpack("<Q", data))
 
 
+def source_for(case):
+    return FIRMWARE / (("privilege" if case == "split" else case) + ".S")
+
+
 def build(work, cc):
     work.mkdir(parents=True, exist_ok=True)
-    source = FIRMWARE / (work.name + ".S")
+    source = source_for(work.name)
     cmd = [cc, "-march=" + ISA[work.name], "-mabi=lp64", "-mno-relax", "-nostdlib",
            "-Wl,-n,-Ttext=0x80000000", relative(source, work), "-o", "firmware.elf"]
+    if work.name == "split":
+        cmd.insert(1, "-DSPLIT_VECTORS")
     start = time.monotonic()
     subprocess.run(cmd, cwd=work, check=True)
     elf = work / "firmware.elf"
@@ -64,7 +76,7 @@ def build(work, cc):
     image.write_text(ram_image(elf.read_bytes()))
     seconds = time.monotonic() - start
     save(work / "build.json", {
-        "command": cmd, "toolchain": version(cc), "source_sha256": hashes([source]),
+        "case": work.name, "command": cmd, "toolchain": version(cc), "source_sha256": hashes([source]),
         "elf_sha256": digest(elf), "image_sha256": digest(image), "build_seconds": round(seconds, 6),
     })
 

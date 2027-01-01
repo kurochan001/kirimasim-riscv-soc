@@ -96,18 +96,18 @@ def run(work, args):
     prepared = load(DESIGN / "build.json")
     if prepared["inputs"] != hashes([PIN]) or prepared["design"] != design_hashes() or not patch_verified():
         raise ValueError("design changed, rebuild it")
-    top = work.name + "_tb"
+    top = "firmware_tb" if work.name in rv64.PRIVILEGED else work.name + "_tb"
     tb = SIM / (top + ".sv")
     inputs = [PIN, tb, DESIGN / "build.json"]
     markers = None
-    if work.name in ("burst", "memory"):
+    if work.name in ("burst", "memory", *rv64.PRIVILEGED):
         inputs.append(SIM / "axi_ram.svh")
     if work.name != "fetch":
         inputs.append(SIM / "config.svh")
     if work.name in rv64.ISA:
-        source = rv64.FIRMWARE / (work.name + ".S")
+        source = rv64.source_for(work.name)
         fw = load(work / "build.json")
-        if (fw["image_sha256"] != digest(work / "ram.hex") or
+        if (fw.get("case", work.name) != work.name or fw["image_sha256"] != digest(work / "ram.hex") or
                 fw["elf_sha256"] != digest(work / "firmware.elf") or
                 fw["source_sha256"] != hashes([source])):
             raise ValueError("stale RV64 firmware")
@@ -142,7 +142,7 @@ def evaluate(record, text, trace="", image=""):
     events = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
     if record["host_timeout"] or record["returncode"]:
         errors.append("simulation failed or timed out")
-    if record.get("test") in ("hello64", "burst", "memory"):
+    if record.get("test") in ("burst", *rv64.ISA):
         if record["test"] == "hello64":
             result = rv64.evaluate(events, trace, record["timing_ns"])
         else:
@@ -150,6 +150,12 @@ def evaluate(record, text, trace="", image=""):
         result["errors"].extend(errors)
         result["verdict"] = "FAIL" if result["errors"] else "PASS"
         result["last_event"] = " ".join(events[-1]) if events else "start"
+        if record["test"] in rv64.PRIVILEGED and result["errors"]:
+            transfers = [line for line in text.splitlines() if line.startswith("AXI ")]
+            if transfers:
+                result["last_event"] = transfers[-1]
+            if trace.split():
+                result["last_commit"] = trace.splitlines()[-1]
         return result
     if len(events) != 1 or len(events[0]) != 5 or events[0][0] != "fetch":
         errors.append("expected exactly one AXI read")
@@ -176,7 +182,7 @@ def check(work):
     trace = work / rv64.TRACE
     if record.get("commit_sha256") and record["commit_sha256"] != digest(trace):
         raise ValueError("commit trace changed since simulation")
-    image = (work / "ram.hex").read_text() if work.name == "memory" else ""
+    image = (work / "ram.hex").read_text() if work.name in ("memory", *rv64.PRIVILEGED) else ""
     result = evaluate(record, events.read_text(), trace.read_text() if record.get("commit_sha256") else "", image)
     result.update(expected="PASS", observed="TIMEOUT" if record["host_timeout"] else result["verdict"])
     save(work / "result.json", {**record, **result})

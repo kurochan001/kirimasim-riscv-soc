@@ -62,3 +62,14 @@ The [test endpoint](../sim/cva6/axi_ram.svh) accepts one aligned INCR address tr
 - The [CPU program](../firmware/cva6/memory.S) modified byte, halfword and word lanes to obtain `0xdeadbeefbbccaa88`. The first SC returned 0 and stored `0x1ffffffff`. The bench revoked the second LR reservation. SC returned 1 and RAM retained its value. `amoadd.d` returned `0x1ffffffff` and stored `0x200000001`. `amoswap.d` returned that sum and restored the original mixed value. Exit code 0 arrived at cycle 607 after 70 retired instructions.
 
 The endpoint models a single reservation, 64-bit atomic add and swap, and the transactions above. Other AMOs and multi-hart coherence remain untested. The upstream instruction tracer warned about an empty store address queue. We used the AXI handshakes and direct RAM snapshots for addresses and data, and the commit log for register results. Five property attempts were still pending at exit.
+
+## M7a-4 privilege modes
+
+Run `make m7a-4` or `python3 tools/cva6.py all --case privilege`. The [firmware](../firmware/cva6/privilege.S) uses the same direct-mode entry for M and S traps. It checks the previous privilege, cause and exception PC before continuing. The [host check](../tools/privilege_check.py) verifies the actual retirement modes, cause reads and AXI traffic. See the [Machine ISA sections on trap delegation and physical memory protection](https://docs.riscv.org/reference/isa/priv/machine.html) and [Supervisor ISA sections on trap CSRs and SRET](https://docs.riscv.org/reference/isa/priv/supervisor.html).
+
+[Recorded on 2027-01-01](results/cva6-m7a-4.json) with kirimasim 0.7.5 in four-state VM mode. Seeds 0 and 73 produced matching event and commit logs for each case.
+
+- **Shared entry passed** at cycle 980 after 189 instructions. MRET entered S and SRET entered U. The S read of `mstatus` and U read of `sstatus` each raised cause 2 in S. U could write and read `0x80002000`. A U load at `0x80004000` raised cause 5 in S with that address in `stval`. No AXI read touched the denied 4 KiB page. U and S environment calls reached S and M respectively with causes 8 and 9.
+- **Separate entries failed** in `python3 tools/cva6.py all --case split`. This changes only the `stvec` target by eight bytes. The last retired PC was `0x800000b8`, just before the S read of `mstatus`. The last RAM signature was `0x101` at cycle 450. Simulation stopped at 4,665 ns with `kirima-comb-not-converged`, component 23. The cause remains under investigation. This case requires the same observations for a pass.
+
+Both runs ended with five pending property attempts.

@@ -3,17 +3,13 @@
 
 from collections import deque
 
-from rv64 import BASE, SIZE
+import privilege_check
+from rv64 import BASE, PRIVILEGED, SIZE, require
 
 EXIT = 0x10000008
 DATA = BASE + 0x2000
 MIXED = 0xDEADBEEFBBCCAA88
 RESERVED = 0x1FFFFFFFF
-
-
-def require(test, message):
-    if not test:
-        raise ValueError(message)
 
 
 def replay(text, image):
@@ -166,15 +162,20 @@ def check_cpu(bus, trace):
 def evaluate(case, text, trace, image):
     result = {"errors": []}
     try:
-        require(case != "memory" or image, "missing CPU image")
+        require(case == "burst" or image, "missing CPU image")
         bus = replay(text, image)
-        end, = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
+        terminal = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
+        require(len(terminal) == 1, "expected one terminal event")
+        end = terminal[0]
         cycle = int(end[1])
         require(bus["last_cycle"] <= cycle <= 8192, "terminal cycle")
-        if case == "memory":
+        if case == "memory" or case in PRIVILEGED:
             require(end == ["exit", str(cycle), "0000000000000000"] and bus["stops"] == [cycle],
                     "missing exit response")
-            result.update(check_cpu(bus, trace))
+            if case == "memory":
+                result.update(check_cpu(bus, trace))
+            else:
+                result.update(privilege_check.check(bus, trace, DATA, EXIT))
         else:
             require(case == "burst" and end == ["burst", str(cycle)], "invalid burst completion")
             expected = [(BASE + SIZE - 32, 4)] * 2
