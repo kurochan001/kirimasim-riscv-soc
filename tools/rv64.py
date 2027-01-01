@@ -13,6 +13,26 @@ SOURCE = ROOT / "firmware/cva6/hello64.S"
 TRACE = "trace_hart_0_commit.log"
 
 
+def place_images(regions, base=BASE, capacity=SIZE):
+    """Place physical regions, reserving zero-filled tails as well as file data."""
+    if base < 0 or base % 8 or capacity <= 0 or capacity % 8 or base + capacity > 1 << 64:
+        raise ValueError("invalid RV64 RAM bounds")
+    occupied = []
+    for name, address, content, span in regions:
+        end = address + span
+        if address < base or end > base + capacity or span <= 0 or len(content) > span:
+            raise ValueError(f"{name}: invalid physical range")
+        for other, lo, hi, _ in occupied:
+            if address < hi and end > lo:
+                raise ValueError(f"{name} overlaps {other}")
+        occupied.append((name, address, end, content))
+    data = bytearray(capacity)
+    for _, address, _, content in occupied:
+        start = address - base
+        data[start:start + len(content)] = content
+    return data
+
+
 def ram_image(elf):
     ident, kind, machine, _, entry, phoff, _, _, _, stride, count, *_ = struct.unpack_from(
         "<16sHHIQQQIHHHHHH", elf)
@@ -27,7 +47,7 @@ def ram_image(elf):
     if (va != BASE or pa != BASE or not flags & 1 or not 4 <= length <= span <= SIZE
             or pos + length > len(elf)):
         raise ValueError("invalid RV64 memory layout")
-    data = elf[pos:pos + length].ljust(SIZE, b"\0")
+    data = place_images([("hello64", pa, elf[pos:pos + length], span)])
     return "".join(f"{w:016x}\n" for w, in struct.iter_unpack("<Q", data))
 
 

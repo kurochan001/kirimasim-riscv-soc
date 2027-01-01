@@ -3,12 +3,13 @@
 """Run the single-hart CVA6 AXI bring-up under kirimasim."""
 
 import argparse
+from hashlib import sha256
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
-import struct
 import tomllib
 
 import rv64
@@ -31,6 +32,18 @@ def sources(download=False):
         pinned_files(dict(repo, files=items), "files", SOURCE / prefix, download)
 
 
+PATCHED_RTL_SHA256 = "3455221854b3df8e54bd657a4787e68c1a95b96e226908423eea46a5d4f0065d"
+
+
+def patch_verified():
+    # git apply can silently filter paths if a source archive sits below another
+    # Git worktree. Pin the resulting RTL in addition to the downloaded patch.
+    files = [line[6:] for line in (DESIGN / PATCH).read_text().splitlines()
+             if line.startswith("+++ b/rtl/") and "/tb/" not in line]
+    content = b"".join((DESIGN / "hp" / path).read_bytes() for path in files)
+    return sha256(content).hexdigest() == PATCHED_RTL_SHA256
+
+
 def prepare():
     sources()
     metadata = DESIGN / "build.json"
@@ -38,7 +51,7 @@ def prepare():
         prepared = load(metadata)
         if prepared["inputs"] == hashes([PIN]) and all(
                 (ROOT / path).is_file() and digest(ROOT / path) == sha
-                for path, sha in prepared["design"].items()):
+                for path, sha in prepared["design"].items()) and patch_verified():
             print("verified prepared RTL")
             return
     if DESIGN.exists():
@@ -51,8 +64,13 @@ def prepare():
         if target.suffix in (".v", ".sv"):
             files.append(name)
     # Apply CVA6's pinned HPDcache patch to RTL only. Its separate testbench is unused.
-    subprocess.run(["git", "apply", "--no-index", "--directory=" + relative(DESIGN / "hp", ROOT),
-                    "--exclude=*/tb/*", str(DESIGN / PATCH)], cwd=ROOT, check=True)
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(DESIGN))
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(key, None)
+    subprocess.run(["git", "apply", "--no-index", "--exclude=rtl/tb/*", str(DESIGN / PATCH)],
+                   cwd=DESIGN / "hp", env=env, check=True)
+    if not patch_verified():
+        raise ValueError("HPDcache patch did not produce the expected RTL")
     # IEEE 1800-2023 §20.10 requires a numeric finish_number before the message.
     path = DESIGN / MACROS
     text = path.read_text()
@@ -75,7 +93,7 @@ def run(work, args):
     for name in ("run.json", "result.json"):
         (work / name).unlink(missing_ok=True)
     prepared = load(DESIGN / "build.json")
-    if prepared["inputs"] != hashes([PIN]) or prepared["design"] != design_hashes():
+    if prepared["inputs"] != hashes([PIN]) or prepared["design"] != design_hashes() or not patch_verified():
         raise ValueError("design changed, rebuild it")
     top = work.name + "_tb"
     tb = SIM / (top + ".sv")

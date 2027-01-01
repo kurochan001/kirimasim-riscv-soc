@@ -40,3 +40,9 @@ The [firmware](../firmware/cva6/hello64.S) uses shifts and additions to carry ac
 | 3 | 1.92 ms | 2.699 s | 179.31 | 382369792 |
 
 Host timing uses a monotonic clock at flushed stdout markers around RAM loading, reset release and exit. Startup includes RTL preparation by the simulator. The JSON separates firmware build, startup, RAM loading, reset and execution. Pipe and scheduling latency affect the measurements. The median was 179.31 cycles/s on an Apple M5 Max with native compilation running concurrently. Use the same image and interval for M7a-7. This interval is too short to project an OS boot time.
+
+## M7a-3 memory checks in progress
+
+The [host tests](../tests/test_cva6.py) exercise the [image placement helper](../tools/rv64.py) with adjacent regions, out-of-range data and overlaps including zero-filled tails. The fixed test still loads one executable segment into 64 KiB. On startup it checks the actual array size and the upstream configuration functions for execution and caching at the first and last RAM byte and at the two diagnostic register addresses. [The probe passed](results/cva6-memory.json) with the same payload and retirement trace as M7a-2. This checks the configured attributes at those addresses. It does not establish cache behavior or suppression of speculative MMIO reads.
+
+The AXI work still needs independent burst and write-strobe checks, LR/SC success and failure, and AMO return values and memory updates. The upstream cache patch is now applied outside parent Git worktree discovery. The runner verifies the resulting contents of all 11 patched RTL files to catch skipped hunks even when Git exits successfully.

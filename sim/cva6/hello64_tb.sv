@@ -17,6 +17,20 @@ module hello64_tb;
 
   initial begin
     rst_n = 0;
+    // Check the endpoints against the elaborated configuration, independently
+    // of the memory model's own address decoder.
+    if (Cfg.XLEN != 64 || $size(ram) != 8192) $fatal(1, "unexpected memory geometry");
+    if (config_pkg::is_inside_execute_regions(Cfg, Boot) !== 1 ||
+        config_pkg::is_inside_execute_regions(Cfg, Boot + Words * 8 - 1) !== 1 ||
+        config_pkg::is_inside_cacheable_regions(Cfg, Boot) !== 1 ||
+        config_pkg::is_inside_cacheable_regions(Cfg, Boot + Words * 8 - 1) !== 1)
+      $fatal(1, "RAM mapping");
+    if (config_pkg::is_inside_execute_regions(Cfg, Console) !== 0 ||
+        config_pkg::is_inside_cacheable_regions(Cfg, Console) !== 0 ||
+        config_pkg::is_inside_execute_regions(Cfg, Exit) !== 0 ||
+        config_pkg::is_inside_cacheable_regions(Cfg, Exit) !== 0)
+      $fatal(1, "diagnostic MMIO mapping");
+    $display("PMA ram 65536 execute 1 cache 1 diagnostic 0 0");
     $display("CVA6 init");
     $fflush();
     $readmemh("ram.hex", ram);

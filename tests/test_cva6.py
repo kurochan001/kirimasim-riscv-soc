@@ -59,3 +59,41 @@ class Rv64Checks(unittest.TestCase):
         for bad in ("", trace.replace("3 0x", "1 0x"), trace.replace("12345678", "00000000")):
             self.assertEqual(cva6.evaluate(record, text, bad)["verdict"], "FAIL")
         self.assertEqual(cva6.evaluate(record | {"timing_ns": {}}, text, trace)["verdict"], "FAIL")
+
+    def test_rv64_regions(self):
+        place = cva6.rv64.place_images
+        base = cva6.rv64.BASE
+        first = ("boot", base, b"abc", 8)
+        last = ("data", base + 8, b"xyz", 8)
+        self.assertEqual(place([last, first], capacity=16), b"abc" + bytes(5) + b"xyz" + bytes(5))
+        for offset, span in ((-1, 1), (8, 9), (16, 1), (10, 0), (10, -1)):
+            with self.assertRaisesRegex(ValueError, "physical range"):
+                place([("data", base + offset, b"X", span)], capacity=16)
+        for offset in (0, 2, 3, 7):
+            # BSS and other zero-filled tails are occupied even without file bytes.
+            with self.assertRaisesRegex(ValueError, "overlaps"):
+                place([first, ("overlap", base + offset, b"", 1)], capacity=16)
+        with self.assertRaisesRegex(ValueError, "physical range"):
+            place([("too long", base, b"ab", 1)])
+        for addr, size in ((1, 16), (base, 0), (base, 15), ((1 << 64) - 8, 16)):
+            with self.assertRaisesRegex(ValueError, "RAM bounds"):
+                place([], base=addr, capacity=size)
+
+
+class PreparationChecks(unittest.TestCase):
+    def test_rtl_patch_postcondition(self):
+        from hashlib import sha256
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as folder, patch.object(cva6, "DESIGN", Path(folder)), \
+                patch.object(cva6, "PATCHED_RTL_SHA256", sha256(b"correct").hexdigest()):
+            diff = Path(folder, cva6.PATCH)
+            diff.parent.mkdir(parents=True)
+            diff.write_text("+++ b/rtl/core.sv\n+++ b/rtl/tb/include/unused.h\n")
+            rtl = Path(folder, "hp/rtl/core.sv")
+            rtl.parent.mkdir(parents=True)
+            rtl.write_bytes(b"unpatched")
+            self.assertFalse(cva6.patch_verified())
+            rtl.write_bytes(b"correct")
+            self.assertTrue(cva6.patch_verified())

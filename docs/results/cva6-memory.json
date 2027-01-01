@@ -1,0 +1,83 @@
+{
+  "command": [
+    "kirimasim",
+    "--single-unit",
+    "--top=hello64_tb",
+    "--timescale=1ns/1ps",
+    "+define+SYNTHESIS",
+    "--state=4",
+    "--seed=0",
+    "--tier=vm",
+    "--cache-dir=../cache",
+    "-f",
+    "../design/rtl.f",
+    "../../../sim/cva6/hello64_tb.sv"
+  ],
+  "commit_sha256": "fbbc6915ad14bba210bc54cda060155149c9cd475575bdf6977adeb87e3c72c3",
+  "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
+  "console": "HELLO64\n",
+  "cycles": 484,
+  "cycles_per_second": 106.72,
+  "errors": [],
+  "events_sha256": "0fff88355189cda7bb1715c730c37d3a4760ddaec74eb2626848a0ace3d1feff",
+  "execution_seconds": 4.535310333,
+  "firmware": {
+    "build_seconds": 0.046051,
+    "command": [
+      "riscv64-elf-gcc",
+      "-march=rv64i",
+      "-mabi=lp64",
+      "-mno-relax",
+      "-nostdlib",
+      "-Wl,-n,-Ttext=0x80000000",
+      "../../../firmware/cva6/hello64.S",
+      "-o",
+      "firmware.elf"
+    ],
+    "elf_sha256": "fb3567d9387ddbbaa397a37c5ffdf48118ddc62bb1c14671dcc5305947e9c3ea",
+    "image_sha256": "67b280ef5d81f80ee31775a594417520b5eb69299640bc47248c8c942b2c5905",
+    "source_sha256": {
+      "firmware/cva6/hello64.S": "95f4320ec15111eddc50cb36d254a8ee8d5ead3356e6a016804e680910e0889f"
+    },
+    "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+  },
+  "host_timeout": false,
+  "inputs": {
+    "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+    "build/cva6/hello64/build.json": "5156f03f6d6b372ab11f91309aae42bd977cb4a33407cb634f4f4f6748a6cd52",
+    "build/cva6/hello64/ram.hex": "67b280ef5d81f80ee31775a594417520b5eb69299640bc47248c8c942b2c5905",
+    "firmware/cva6/hello64.S": "95f4320ec15111eddc50cb36d254a8ee8d5ead3356e6a016804e680910e0889f",
+    "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+    "sim/cva6/core.svh": "4843673d6a3bea6774ad7402d0213f8e6101037aa085c1d822c7bbb61cfeb470",
+    "sim/cva6/hello64_tb.sv": "860b972f78d0eab31b659ec33c2abe1adfddfacf951bf4b70f7b45030b185494"
+  },
+  "last_event": "exit 484 0000000000000000",
+  "last_retired_pc": "0x800000b8",
+  "max_rss_bytes": 382631936,
+  "ram_init_seconds": 0.001739125,
+  "reset_seconds": 0.26058075,
+  "retired": 46,
+  "returncode": 0,
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "seed": 0,
+  "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+  "startup_seconds": 5.060005792,
+  "test": "hello64",
+  "timing_ns": {
+    "exit": 9857636000,
+    "init": 5060005792,
+    "loaded": 5061744917,
+    "release": 5322325667
+  },
+  "verdict": "PASS",
+  "wall_seconds": 9.9543,
+  "date": "2027-01-01",
+  "host": "macOS 27.3 arm64, Apple M5 Max",
+  "reproduce": "make m7a-2",
+  "memory_probe": "PMA ram 65536 execute 1 cache 1 diagnostic 0 0"
+}
