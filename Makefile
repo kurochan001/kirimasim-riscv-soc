@@ -88,3 +88,15 @@ qemu-linux:
 
 linux-console:
 	$(PYTHON) tools/linux_qemu.py --interactive
+
+SBI_RTL_SECONDS ?= 86400
+LINUX_RTL_SECONDS ?= 259200
+.PHONY: rtl-sbi rtl-linux linux-status
+rtl-sbi:
+	$(PYTHON) tools/linux_rtl.py --sbi --wall-limit $(SBI_RTL_SECONDS)
+
+rtl-linux:
+	$(PYTHON) tools/linux_rtl.py --wall-limit $(LINUX_RTL_SECONDS)
+
+linux-status:
+	$(PYTHON) tools/linux_status.py

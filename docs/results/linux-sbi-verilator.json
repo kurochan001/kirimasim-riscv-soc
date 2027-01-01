@@ -1,0 +1,103 @@
+{
+  "backend": "Verilator 5.054 2026-11-01 rev vUNKNOWN-built20261101",
+  "build": [
+    "verilator",
+    "--binary",
+    "-j",
+    "6",
+    "--top-module",
+    "linux_tb",
+    "--timescale",
+    "1ns/1ps",
+    "-DSYNTHESIS",
+    "-DCVA6_TIMER",
+    "-DCVA6_IO",
+    "-DCVA6_PLATFORM",
+    "-Wno-fatal",
+    "-I../../../sim/cva6",
+    "-f",
+    "vector_mux.f",
+    "../../../sim/cva6/linux_tb.sv"
+  ],
+  "checker_sha256": "63ff047b9344e108b6bf4697587cd716ffa2209da0a661b8f9b38931a1b71265",
+  "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, 128 MiB, one tick per cycle",
+  "cycles": {
+    "OpenSBI": 293,
+    "payload": 4327879,
+    "reset": 269,
+    "stop": 4436455
+  },
+  "image": {
+    "archive_sha256": "3b7a5e78c65f751c38a37e4b97b2cf79ad9cd72bbcd8796a06fbecf335368c79",
+    "flags": [
+      "LLVM=1",
+      "PLATFORM=generic",
+      "PLATFORM_RISCV_XLEN=64",
+      "PLATFORM_RISCV_ISA=rv64imafdc_zicsr_zifencei",
+      "REPRODUCIBLE=y",
+      "FW_DYNAMIC=n",
+      "FW_JUMP=n",
+      "FW_PAYLOAD=y",
+      "FW_TEXT_START=0x80000000",
+      "FW_PAYLOAD_OFFSET=0x200000",
+      "FW_PAYLOAD_FDT_OFFSET=0x2200000",
+      "FW_PAYLOAD_PATH=sbi.bin"
+    ],
+    "inputs": {
+      "firmware/linux/reset.S": "b1b19022306739470778ba0792ffd1e929cfdc14490501489f0da0d995471f6d",
+      "firmware/linux/sbi.S": "01fb42989e9d8a74ffad12c9b245168c40381390e3f05ee61b3efc2c606b3cb1",
+      "firmware/linux/virt.dts": "ba8993f58881057bc25fcbb192076637fa7dbe9668b3b204d9cc748a1dddff77",
+      "tools/linux_boot.py": "78e5f2d1f7f9d2ce447ae2a29d1edf29fd569529c1de7abbb41006284b888b96"
+    },
+    "opensbi": "https://codeload.github.com/riscv-software-src/opensbi/tar.gz/fe80d69f84c27748957a0d1efc7a10239ce6a2f6",
+    "outputs": {
+      "build/linux/sbi-test/firmware.bin": "8ad9109c0bb1fe6c785f321ca6ca7450223a22c0dbd11e0f9272a67ff0d65dd8",
+      "build/linux/sbi-test/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
+      "build/linux/sbi-test/virt.dtb": "34d4b0ddd968664a1c9aafacde6a4e041d0e790fe5e7fcd504be781ce78c0edf"
+    },
+    "payload_sha256": "3fbab431f9c7f4b01a2e4c35985f5a6d81d0a047c3ab80649057b128bfcf727a",
+    "payload_span": 392,
+    "regions": {
+      "firmware.bin": "0x80000000",
+      "reset.bin": "0x82100000",
+      "virt.dtb": "0x82200000"
+    },
+    "test": "sbi",
+    "tools": {
+      "clang": "Homebrew clang version 23.1.8",
+      "dtc": "Version: DTC 1.8.1",
+      "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+      "ld.lld": "Homebrew LLD 23.1.8 (compatible with GNU linkers)"
+    }
+  },
+  "last_event": "SBI_TIMER_OK",
+  "outputs": {
+    "events.log": "d022f90b42b2ad7a9ea62cc2f24acdc64ba9c72778f213c1de567478dc8732bd",
+    "trace_hart_0.dasm": "94cfc109c5ba5eabd6ca3e2115dce475fa76f70786bb4ce88fce300d489d67a6"
+  },
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "run": "../obj_dir/Vlinux_tb",
+  "source_run_inputs": {
+    "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+    "build/cva6/sbi/commands.hex": "c50718f4f11455951654fa9f73972527baa9ab61e411a89e381185d116c4d6f0",
+    "build/cva6/sbi/csr_vector_mux.sv": "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b",
+    "build/cva6/sbi/ram.hex": "ade4fee7ac432994914edc15f357a90d5c9ed9a19c0822ab9d4aa0c37efa7830",
+    "build/cva6/sbi/vector_mux.f": "661c295e1bcf9cea38a817cbd921dbd2f4f9d7fc22429df20eff65b80e738fec",
+    "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+    "sim/cva6/config.svh": "a187be40a15fd3cca8567cd42777a39d313bdfdb8bce9ca0752777102f132e5a",
+    "sim/cva6/linux_bus.svh": "956c737e6045216999aa27d99a9ca1a30a5086f381c27e55a3043db3c79359ba",
+    "sim/cva6/linux_devices.svh": "7a0626b7fa982ee48b408f70f05410a7324957fe68c2a40e9bfff649edbd8a9a",
+    "sim/cva6/linux_tb.sv": "1223dc3781c8dd0878455b7a2d50f571c565e6f8d6cfcc329c97e4e3566252e0",
+    "tools/cva6.py": "96b101c3bda604941c57b5fa4d8fae87427eae97a6275ff47120d672635a1fc9",
+    "tools/linux_qemu.py": "ed0af0e951f4d031d08ca4d19f23a3414f93348b3dc9de77e2ea4c91a1568378",
+    "tools/linux_rtl.py": "15b38dc595d58875214044087abe0040b49d46190e2b5a161b0095a27c842c73",
+    "tools/sim_common.py": "c213de84270e0e6f205f526672fbae74ebd6519deaf0caac39240b63d4b61a85"
+  },
+  "timer_edges": 4,
+  "token": null
+}

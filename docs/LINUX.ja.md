@@ -29,3 +29,23 @@ make linux-console
 起動レジスタと配置は [RISC-V の起動規約](https://docs.kernel.org/arch/riscv/boot.html)に従います。公開カーネルのバイナリをそのまま使えるよう、[initramfs](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html) はデバイスツリー経由で渡します。計画にあるカーネル組み込み方式は未検証です。自作の `/init` が PID 1、Linux、riscv64、単調時計の進行を確認してから `LINUX_PID1_OK` を出力し、`/bin/sh -i` を実行します。
 
 初回は版を固定した OpenSBI と Alpine v3.23 riscv64 の linux-lts、busybox-static のバイナリパッケージを取得し、使用時に毎回ハッシュを検査します。取得物や生成バイナリは Git 管理外の `build/linux/` に置きます。取得元、ビルド指定、ツールの版とハッシュは `build.json`、`boot.json`、`qemu.json` に、端末の出力は `qemu.log` に残ります。タイマー試験は `sbi-test/` に分けています。配布元の更新で旧版が消えた場合は、保存しておいた同じパッケージを使います。
+
+## 回路の長時間試験
+
+[CVA6 の手順](CVA6.ja.md)に従って `KIRIMASIM` を設定し、リポジトリ直下で実行します。
+
+| コマンド | 内容 | ホスト時間の初期上限 |
+| --- | --- | --- |
+| `make rtl-sbi` | OpenSBI と S モードのタイマー試験 | 24 時間 |
+| `make rtl-linux` | OpenSBI、Linux、PID 1、シェルのコマンド実行 | 72 時間 |
+| `make linux-status` | 両試験の実行位置と直近の端末出力を表示 | 読み取りのみ |
+
+開始時に `SBI_RTL_SECONDS` または `LINUX_RTL_SECONDS` を指定できます。例えば `make rtl-linux LINUX_RTL_SECONDS=604800` で 1 週間に延長できます。別に 10 億サイクルの上限があります。命令ログの保存領域を確保してください。出力先は `build/cva6/sbi` と `build/cva6/linux` です。実行中に同じ試験を重ねて起動するとファイルが上書きされます。`python3 tools/linux_status.py --follow` で監視し、Ctrl-C で監視だけを終了できます。表示する時刻はログの更新時刻と上限の目安です。リセットから最初の端末出力まで時間がかかります。
+
+M7a のトラップベクタ選択の修正、4 状態 VM、シード 0 を使います。専用の AXI モデルは整列したバーストと 32/64bit のアトミック操作に対応します。単一 hart の CLINT は 1 クロックで 1 進みます。16550 互換のレジスタと、UART を割り込み源 10 とする PLIC は起動試験用の最小構成です。テストベンチはプロンプトを待って 2 行を別々に送ります。最終書き込みの応答、UART が受信したバイト列、端末の応答、特権モードの遷移を照合します。入力記録は `inputs.json`、終了結果は `result.json` です。[各工程の合格判定](PLAN.ja.md#linux)には、端末の応答に加えて引き渡し時のレジスタ、タイマー動作、予期しないトラップの有無などの確認が必要です。
+
+## Verilator での診断
+
+kirimasim 用の入力ができたら `python3 tools/linux_diagnostic.py sbi` または `python3 tools/linux_diagnostic.py linux` で、同じ RAM と端末入力を別の作業場所にコピーしてハッシュを照合します。診断用の実行ファイルは共通なので 1 件ずつ実行します。`python3 tools/linux_status.py --verilator` で出力を確認できます。
+
+[Verilator 5.054 の記録](results/linux-sbi-verilator.json)では 4,327,879 サイクルで S モードの試験プログラムに入り、MTIP が 2 回立ち上がって解除されました。`SBI_TIMER_OK` を出力し、4,436,455 サイクルで最後の書き込み応答を確認しました。Linux の診断は 4,405,865 サイクルで S モードの `0x80200000` に入り、カーネルの初期メッセージを出力しました。これらは Verilator の測定値です。リセット時の数え方により、命令ログとテストベンチのカウンタに 1 サイクルの差があります。

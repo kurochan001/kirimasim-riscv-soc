@@ -51,3 +51,49 @@ The exact origins, flags, tools and hashes are saved in `build.json`,
 `boot.json` and `qemu.json`. The UART transcript is in `qemu.log`.
 The timer probe has a separate `sbi-test/` directory. Use the same cached
 packages if the upstream mirror rotates old versions.
+
+## Long RTL runs
+
+Set `KIRIMASIM` as in the [CVA6 instructions](CVA6.md). Run from the repository root.
+
+| Command | Function | Default host limit |
+| --- | --- | --- |
+| `make rtl-sbi` | OpenSBI and supervisor timer probe | 24 hours |
+| `make rtl-linux` | OpenSBI, Linux, PID 1 and shell commands | 72 hours |
+| `make linux-status` | Read both live traces and the latest UART lines | Read only |
+
+Set `SBI_RTL_SECONDS` or `LINUX_RTL_SECONDS` when starting a test.
+For example, `make rtl-linux LINUX_RTL_SECONDS=604800` gives the host a week.
+The independent simulation ceiling is one billion cycles. Allow space for
+instruction traces. Each command reuses its own directory under
+`build/cva6/{sbi,linux}`. Avoid starting the same test again while it runs.
+For a live view run `python3 tools/linux_status.py --follow`. Ctrl-C in
+the viewer stops only the viewer. A timestamp shows when the trace changed.
+The initial host deadline is approximate. The first UART byte may arrive
+well after reset.
+
+Both tests use the M7a direct trap vector rewrite, the four-state VM, seed 0
+and a dedicated AXI endpoint. RAM accepts aligned bursts and 32/64-bit atomics.
+The single-hart CLINT advances once per clock. A minimal 16550-compatible
+register model and a PLIC with UART source 10 provide console I/O. These
+models cover this board's boot path only. The testbench supplies the two
+input lines after separate prompts. The runner checks the completed UART
+write, the actual RX bytes, the transcript and the sequence of privilege
+modes. `inputs.json` records the inputs and `result.json` records the outcome.
+A UART check alone leaves the full [milestone criteria](PLAN.md#linux) open,
+including entry register state, timer behavior and unexpected traps.
+
+## Replaying a diagnostic
+
+After preparing a kirimasim run, use `python3 tools/linux_diagnostic.py sbi`
+or `python3 tools/linux_diagnostic.py linux`. Each copies that run's exact RAM
+and UART bytes and checks hashes in a separate Verilator workspace. Run
+one diagnostic at a time because the executable is shared. Read the
+output with `python3 tools/linux_status.py --verilator`.
+
+[Verilator 5.054](results/linux-sbi-verilator.json) executed the S payload at
+cycle 4,327,879. Two MTIP pulses preceded `SBI_TIMER_OK` and the final
+write acknowledgement at cycle 4,436,455. The Linux diagnostic entered
+S-mode at `0x80200000` at cycle 4,405,865 and printed its early kernel
+messages. These counts belong to Verilator. The tracer and testbench
+counters differ by one cycle at reset.
