@@ -146,3 +146,18 @@ The bench checks cache exclusion and the non-idempotent attribute separately at 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | PLIC | 535 | 536 | 560 | 570 | 666 | 90 |
 | UART | 459 | 460 | 488 | 498 | 575 | 69 |
+
+## M7a-7 shared platform timing
+
+Run `make m7a-7` for three alternating pairs, or `python3 tools/cva6.py all --case platform` for one shared run. The [benchmark](../tools/cva6_perf.py) writes `build/cva6/performance.json`. It checks the [original image and retirement hashes](results/cva6-m7a-2.json), simulator, state mode, RTL revisions, seed and repeatability of each case's event log before calculating medians.
+
+The [shared bench](../sim/cva6/platform_tb.sv) includes the AXI RAM, timer, PLIC and UART. All three peripheral windows are non-idempotent. The unchanged image uses full-width diagnostic stores at `0x10000000`. Byte accesses at that address still use UART registers. The peripheral functions are exercised separately in M7a-6. This measurement covers their presence during the fixed workload.
+
+[Results on 2027-01-01](results/cva6-m7a-7.json) used an Apple M5 Max, macOS 27.3, kirimasim 0.7.5, four-state VM, seed 0, one simulation thread and no waveforms. Runs were sequential. All six printed `HELLO64`, retired the same 46 instructions and exited with code 0. The timing interval starts at reset release and ends at the diagnostic exit response. Each column below gives its own median of three runs.
+
+| Configuration | Firmware build | RAM init | Cycles | Execution | Cycles/s | Peak RSS in bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Minimal | 37.13 ms | 1.77 ms | 484 | 0.649 s | 745.63 | 382500864 |
+| Shared | 36.36 ms | 1.91 ms | 496 | 0.683 s | 726.65 | 381812736 |
+
+The observed rates overlap (681.63–762.22 and 715.74–749.34 cycles/s). Host scheduling affects this short interval. The earlier M7a-2 record included concurrent native compilation. Use these paired observations for the configuration comparison. Neither measurement predicts a kernel boot time.

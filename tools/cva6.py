@@ -130,7 +130,7 @@ def run(work, args):
     tb = SIM / (top + ".sv")
     inputs = [PIN, tb, DESIGN / "build.json", SIM / "config.svh"]
     markers = None
-    if work.name in ("burst", "memory", *rv64.PRIVILEGED):
+    if work.name in ("burst", "memory", "platform", *rv64.PRIVILEGED):
         inputs.append(SIM / "axi_ram.svh")
     if work.name != "burst":
         inputs.append(SIM / "core.svh")
@@ -143,7 +143,12 @@ def run(work, args):
             raise ValueError("stale RV64 firmware")
         inputs.extend([work / "build.json", work / "ram.hex", source])
         (work / rv64.TRACE).unlink(missing_ok=True)
-        if work.name == "hello64":
+        if work.name == "platform":
+            baseline = ROOT / "docs/results/cva6-m7a-2.json"
+            if fw["image_sha256"] != load(baseline)["firmware"]["image_sha256"]:
+                raise ValueError("M7a-7 requires the recorded M7a-2 image")
+            inputs.append(baseline)
+        if work.name in rv64.TIMED:
             markers = dict.fromkeys(["init", "loaded", "release", "exit"], 0)
     listing = DESIGN / "rtl.f"
     if args.vector_mux:
@@ -156,20 +161,22 @@ def run(work, args):
     cmd = [exe, "--single-unit", f"--top={top}", "--timescale=1ns/1ps", "+define+SYNTHESIS",
            "--state=4", f"--seed={args.seed}", f"--tier={args.tier}", "--cache-dir=../cache",
            "-f", relative(listing, work), relative(tb, work)]
-    if work.name in ("rdtime", "timer"):
+    if work.name in ("rdtime", "timer", "platform"):
         cmd.insert(5, "+define+CVA6_TIMER")
-    if work.name in rv64.IO:
+    if work.name in (*rv64.IO, "platform"):
         cmd.insert(5, "+define+CVA6_IO")
         if work.name == "plic":
             cmd.insert(6, "+define+CVA6_PLIC")
         inputs.append(SIM / "io_devices.svh")
+    if work.name == "platform":
+        cmd.insert(5, "+define+CVA6_PLATFORM")
     record = {"test": work.name, "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
               "revisions": {key: v["revision"] for key, v in LOCK["repositories"].items()},
               "simulator": version(exe), "command": ["kirimasim", *cmd[1:]], "seed": args.seed,
               "inputs": hashes(inputs)}
-    if work.name in ("rdtime", "timer"):
+    if work.name in ("rdtime", "timer", "platform"):
         record["configuration"] += ", mtime at 0x0200bff8, one tick per clock, non-idempotent 0x02000000-0x0200ffff"
-    if work.name in rv64.IO:
+    if work.name in (*rv64.IO, "platform"):
         record["configuration"] += ", non-idempotent PLIC and UART, device=" + work.name
     if args.vector_mux:
         record["configuration"] += ", direct trap base selected with if/else"
@@ -190,7 +197,7 @@ def evaluate(record, text, trace="", image=""):
     if record["host_timeout"] or record["returncode"]:
         errors.append("simulation failed or timed out")
     if record.get("test") in ("burst", *rv64.ISA):
-        if record["test"] == "hello64":
+        if record["test"] in rv64.TIMED:
             result = rv64.evaluate(events, trace, record["timing_ns"])
         else:
             result = axi_check.evaluate(record["test"], text, trace, image)

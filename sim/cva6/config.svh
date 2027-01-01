@@ -3,7 +3,11 @@
     config_pkg::cva6_user_cfg_t cfg;
     cfg = cva6_config_pkg::cva6_cfg;
     cfg.FpgaEn = 0;
-`ifdef CVA6_TIMER
+`ifdef CVA6_PLATFORM
+    cfg.NrNonIdempotentRules = 3;
+    cfg.NonIdempotentAddrBase = {64'h1000_0000, 64'h0c00_0000, 64'h0200_0000};
+    cfg.NonIdempotentLength = {64'h1000, 64'h0400_0000, 64'h1_0000};
+`elsif CVA6_TIMER
     cfg.NrNonIdempotentRules = 1;
     cfg.NonIdempotentAddrBase = 64'h0200_0000;
     cfg.NonIdempotentLength = 64'h1_0000;

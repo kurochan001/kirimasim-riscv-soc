@@ -16,7 +16,8 @@ FIRMWARE = ROOT / "firmware/cva6"
 MMU = ("mmu", "mmu-exec")
 IO = ("plic", "uart")
 PRIVILEGED = (*IO, "privilege", "split", "rdtime", "timer", *MMU)
-ISA = {"hello64": "rv64i", "memory": "rv64ia", **dict.fromkeys(PRIVILEGED, "rv64i_zicsr_zifencei")}
+TIMED = ("hello64", "platform")
+ISA = {"hello64": "rv64i", "platform": "rv64i", "memory": "rv64ia", **dict.fromkeys(PRIVILEGED, "rv64i_zicsr_zifencei")}
 TRACE = "trace_hart_0_commit.log"
 
 
@@ -66,7 +67,7 @@ def ram_image(elf):
 def source_for(case):
     if case in IO:
         return FIRMWARE / "io.S"
-    source = {"split": "privilege", "mmu-exec": "mmu"}.get(case, case)
+    source = {"platform": "hello64", "split": "privilege", "mmu-exec": "mmu"}.get(case, case)
     return FIRMWARE / (source + ".S")
 
 

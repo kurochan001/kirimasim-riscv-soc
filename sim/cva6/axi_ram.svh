@@ -17,7 +17,7 @@ integer cycle;
   `include "io_devices.svh"
 `else
   wire io_read = 0, io_aw = 0, io_write = 0;
-  wire [2:0] io_size = 0;
+  wire [2:0] io_ar_size = 0, io_aw_size = 0;
   wire [63:0] io_value = 0;
 `endif
 
@@ -55,7 +55,7 @@ always @(posedge clk) begin
 
         if (req.ar_valid && rsp.ar_ready) begin
             if (io_read) begin
-                if (req.ar.size != io_size || req.ar.len || req.ar.lock || req.ar.burst !== 1)
+                if (req.ar.size != io_ar_size || req.ar.len || req.ar.lock || req.ar.burst !== 1)
                     $fatal(1, "invalid device read");
             end else if (HasTimer && (req.ar.addr == MtimeAddr || req.ar.addr == MtimecmpAddr)) begin
                 if (req.ar.size != 3 || req.ar.len || req.ar.lock || req.ar.burst !== 1)
@@ -92,7 +92,7 @@ always @(posedge clk) begin
 
         if (req.aw_valid && rsp.aw_ready) begin
             if (io_aw) begin
-                if (req.aw.len || req.aw.size != io_size || req.aw.atop || req.aw.lock)
+                if (req.aw.len || req.aw.size != io_aw_size || req.aw.atop || req.aw.lock)
                     $fatal(1, "invalid device write");
             end else if (req.aw.addr == Exit || (HasTimer && req.aw.addr == MtimecmpAddr)) begin
                 if (req.aw.len || req.aw.size != 3 || req.aw.atop || req.aw.lock)
@@ -156,7 +156,12 @@ always @(posedge clk) begin
         if (rsp.b_valid && req.b_ready) begin
             rsp.b_valid <= 0;
             if (aw.addr == Exit) begin
+`ifdef CVA6_PLATFORM
+                $display("CVA6 exit %0d %h", cycle + 1, w.data);
+                $fflush();
+`else
                 $display("CVA6 exit %0d %h", cycle, w.data);
+`endif
                 #1;
                 $finish;
             end
