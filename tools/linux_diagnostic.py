@@ -9,15 +9,18 @@ import subprocess
 import sys
 
 import cva6
-from linux_rtl import commands, serial, stream_hash, validate
+from linux_rtl import commands, defines, serial, stream_hash, validate
 from rv64 import require
 from sim_common import ROOT, digest, load, save, version
 
 BASE = cva6.BUILD / "diagnostic"
-COMMAND = ["verilator", "--binary", "-j", "6", "--top-module", "linux_tb",
-           "--timescale", "1ns/1ps", "-DSYNTHESIS", "-DCVA6_TIMER", "-DCVA6_IO",
-           "-DCVA6_PLATFORM", "-Wno-fatal", "-I../../../sim/cva6", "-f", "vector_mux.f",
-           "../../../sim/cva6/linux_tb.sv"]
+
+
+def build_command(name):
+    return ["verilator", "--binary", "-j", "6", "--top-module", "linux_tb",
+            "--timescale", "1ns/1ps", *("-D" + macro for macro in defines(name == "linux")),
+            "-Wno-fatal", "-I../../../sim/cva6", "-f", "vector_mux.f",
+            "../../../sim/cva6/linux_tb.sv"]
 
 
 def prepare(name):
@@ -33,7 +36,7 @@ def prepare(name):
     for file in ("ram.hex", "commands.hex", "inputs.json"):
         shutil.copyfile(source / file, work / file)
     with (BASE / "build.log").open("wb") as log:
-        subprocess.run(COMMAND, cwd=BASE, stdout=log, stderr=subprocess.STDOUT, check=True)
+        subprocess.run(build_command(name), cwd=BASE, stdout=log, stderr=subprocess.STDOUT, check=True)
     with (work / "events.log").open("wb") as log, (work / "stderr.log").open("wb") as err:
         subprocess.run(["../obj_dir/Vlinux_tb"], cwd=work, stdout=log, stderr=err,
                        timeout=run["wall_limit"], check=True)
@@ -71,7 +74,7 @@ def check(name):
                     break
             require(label in points, "missing " + label)
     points["stop"] = int(next(s.split()[-1] for s in events if s.startswith("RV64 stop ")))
-    result = {"backend": version("verilator"), "build": COMMAND, "run": "../obj_dir/Vlinux_tb",
+    result = {"backend": version("verilator"), "build": build_command(name), "run": "../obj_dir/Vlinux_tb",
               "revisions": run["revisions"], "configuration": run["configuration"],
               "image": run["boot"], "source_run_inputs": run["inputs"],
               "checker_sha256": digest(Path(__file__)), "cycles": points,

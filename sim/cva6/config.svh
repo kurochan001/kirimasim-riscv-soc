@@ -39,10 +39,24 @@
 `ifdef CVA6_TIMER
   localparam bit HasTimer = 1;
   // Start above 32 bits so a truncated time read cannot pass.
+`ifdef CVA6_TIMER_DIV10
+  // Linux only. The 100 MHz clock drives the 10 MHz timebase in the DTB.
+  logic [3:0] divider;
+  always @(posedge clk) begin
+    if (!rst_n) begin
+      mtime <= 64'h1_0000_0000;
+      divider <= 0;
+    end else if (divider == 9) begin
+      mtime <= mtime + 1;
+      divider <= 0;
+    end else divider <= divider + 1;
+  end
+`else
   always @(posedge clk) begin
     if (!rst_n) mtime <= 64'h1_0000_0000;
     else mtime <= mtime + 1;
   end
+`endif
 `else
   localparam bit HasTimer = 0;
   assign mtime = '0;

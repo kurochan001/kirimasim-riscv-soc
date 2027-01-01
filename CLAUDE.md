@@ -32,7 +32,7 @@ make linux-status
 | [QEMU](docs/results/linux-qemu.json) | PID 1、BusyBox、`uname -m`、毎回変える番号への応答、次のプロンプトまで確認。README のシェル画面はこの環境で撮影した。kirimasim の図は OpenSBI の UART ログ抜粋。 |
 | [Verilator](docs/results/linux-sbi-verilator.json) | 専用試験でタイマー割り込み 2 回と `SBI_TIMER_OK` を確認。別の Linux 試験は `SCSI subsystem initialized` の出力後、[タイマー割り込みの処理だけで停止](docs/LINUX.ja.md#タイマー割り込みで-linux-の診断が停止)。 |
 
-**M9 の前にタイマーの進め方を決める。** 現在の 1 クロックに 1 進む設定では、Verilator の Linux が 222,462,445 サイクル以降進まなくなった。kirimasim では未確認だが、同じ停止が見込まれる。`mtime` を 10 クロックに 1 進めた手元の実験（`build/cva6/slow-tick/`）では先まで進んだものの、270,215,359 サイクルでも U モードには達していない。`sim/cva6/config.svh` は M7a と xv6 の試験でも使うため、採否は人が決める。
+**Linux の試験では `mtime` を 10 クロックに 1 進める**（`CVA6_TIMER_DIV10`）。1 クロックに 1 進む以前の設定では、Verilator の Linux が 222,462,445 サイクル以降進まなくなった。同じ設定の実験（`build/cva6/slow-tick/`）は 270,215,359 サイクルでも U モードに達していない。この設定での kirimasim の Linux 起動は未確認。SBI、M7a、xv6 の試験は 1 クロックに 1 のまま。
 
 前回の native 実行は Apple M5 Max でコンパイルと停止処理を含め 8,781.4 秒。監視処理がカーネル入口を検出して `SIGTERM` を送った。最後の完全な命令ログは 4,405,998 サイクル。`result.json` の `simulation error or timeout` はシェル試験の終了判定で、実際は `returncode=-15`、`host_timeout=false`。先頭命令は次のコマンドで再確認できる。
 
@@ -43,7 +43,7 @@ grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_com
 ### 次の検証と合格条件
 
 1. **M8**　`make rtl-sbi`（VM、既定上限 24 時間）。[試験プログラム](firmware/linux/sbi.S)と `build/cva6/sbi/` のログで DTB、SBI 版、時刻の進行、割り込み 2 回、再設定後の保留解除と通常処理への復帰を照合し、UART の `SBI_TIMER_OK` を確認する。前回の kirimasim VM は最初の UART 出力前に停止した。
-2. **M9**　上記のタイマー設定を決めてから始める。[Linux の試験手順](docs/LINUX.ja.md)に沿い、早期コンソール、Sv39、通常 UART、タイマー、U モードの [PID 1](firmware/linux/init.c) による `LINUX_PID1_OK` を順に確認する。現状は DTB 経由の外部 initramfs。計画の組み込み方式は未検証。
+2. **M9**　[Linux の試験手順](docs/LINUX.ja.md)に沿い、早期コンソール、Sv39、通常 UART、タイマー、U モードの [PID 1](firmware/linux/init.c) による `LINUX_PID1_OK` を順に確認する。現状は DTB 経由の外部 initramfs。計画の組み込み方式は未検証。
 3. **M10**　`uname -m` に対する独立行 `riscv64` と、毎回変える番号を含む `SOC_OK_<番号>` の完全一致行、各応答後のプロンプトを確認する。入力エコーは除外し、再ビルド後もリセットから連続実行で再現する。[判定処理](tools/linux_rtl.py)と[計画の全条件](docs/PLAN.ja.md#linux)を照合してから #7 を閉じる。
 
 ## [#6](https://github.com/kurochan001/kirimasim-riscv-soc/issues/6)　M7b の xv6
@@ -61,7 +61,7 @@ grep -E '^IO (tx|rx) ' build/cva6/xv6-shell/events.log
 
 - 前回の速度では、VM の 72 時間で約 5,900 万サイクル、native の 7 日間で約 3 億サイクル。Linux の既定上限で PID 1 に届く見込みは立っていない。[実行時間とログ容量の目安](docs/LINUX.ja.md#実行時間の目安)を確認する。
 - 既存の `build/cva6/{sbi,linux,linux-native,xv6-shell}/` に前回の入力・ログ・結果がある。対象のプロセスが停止済みであることを確認し、再実行する試験のディレクトリを別名で退避する。同じ試験の多重起動や `build/` の一括削除は避ける。
-- `make rtl-linux`（VM、既定 72 時間）は入力生成後に実行も開始する。`make rtl-linux-native`（既定 7 日）は既存の `build/cva6/linux/inputs.json` と対応ファイルを照合するため、**native だけを再試験する場合は `linux/` を残し、`linux-native/` のみを退避**する。空き容量は 25 GiB 以上必要。
+- `make rtl-linux`（VM、既定 72 時間）は入力生成後に実行も開始する。`make rtl-linux-native`（既定 7 日）は既存の `build/cva6/linux/inputs.json` と対応ファイルを照合するため、**native だけを再試験する場合は `linux/` を残し、`linux-native/` のみを退避**する。ただし今の `linux/` はタイマー設定の変更前に作ったもので、照合で拒否される。次回は `linux/` も退避し、`make rtl-linux` で作り直す。空き容量は 25 GiB 以上必要。
 - [native の起動処理](tools/linux_native.py)はリセットからシェルまで進む。前回のカーネル入口での停止には別の監視処理を使った。`--extend-to` は実行中の期限延長専用。進捗は `"$PYTHON" tools/linux_status.py --follow` で確認できる。
 - 測定時は CPU 構成、各リビジョン、イメージのハッシュ、実行設定、サイクル、実時間、最後に確認した事象、未確認項目を残す。QEMU、Verilator、kirimasim の結果を分ける。
 - 商用 EDA とその出力は使用しない。実装セッションに GPL/LGPL ソースや非公開情報を持ち込まない。AI 支援を受けたコミットには実際のツール名とモデルの版を `Assisted-by: <tool>:<model and version>` 形式で記載する。AI 名義の `Co-Authored-By` は使わない。

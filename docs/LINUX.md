@@ -110,9 +110,13 @@ packages if the upstream mirror rotates old versions.
 
 ## Long RTL runs
 
-**Settle the timer rate before restarting a Linux run.** With the current
-setting, the [Verilator diagnostic stopped making progress](#timer-interrupts-stall-the-linux-diagnostic).
-The timer probe in `make rtl-sbi` completed in Verilator with the same setting.
+**Linux runs advance `mtime` once every ten clocks.** With the earlier setting
+of one clock per tick, the [Verilator diagnostic stopped making progress](#timer-interrupts-stall-the-linux-diagnostic).
+The simulated clock runs at 100 MHz, so the new rate matches the 10 MHz
+timebase in the DTB. `make rtl-sbi` keeps one clock per tick.
+
+The native runner rejects `build/cva6/linux/` inputs prepared with the earlier
+setting. Move that directory aside and prepare new inputs with `make rtl-linux`.
 
 Set `KIRIMASIM` as in the [CVA6 instructions](CVA6.md). Run from the repository root.
 
@@ -134,7 +138,8 @@ well after reset.
 
 Both tests use the M7a direct trap vector rewrite, the four-state VM, seed 0
 and a dedicated AXI endpoint. RAM accepts aligned bursts and 32/64-bit atomics.
-The single-hart CLINT advances once per clock. A minimal 16550-compatible
+The single-hart CLINT advances once every ten clocks for Linux and once per
+clock for the SBI probe. A minimal 16550-compatible
 register model and a PLIC with UART source 10 provide console I/O. These
 models cover this board's boot path only. The testbench supplies the two
 input lines after separate prompts. The runner checks the completed UART
@@ -186,11 +191,12 @@ than the period.
   S-mode belonged to interrupt handling. With ten clocks per tick,
   20,143,011 of 21,377,011 were ordinary work.
 
-The stall has not been checked in kirimasim. We expect it there too because
-the RTL, RAM and timer setting are the same. The ten-clock setting is a local
-experiment and is not adopted in this repository. Changing the
-[shared configuration](../sim/cva6/config.svh) would also affect the M7a and
-xv6 tests.
+Linux runs now use the ten-clock setting. The
+[shared configuration](../sim/cva6/config.svh) enables it only when
+`CVA6_TIMER_DIV10` is defined, so the SBI, M7a and xv6 tests are unchanged.
+The preprocessed source matches the one used for the ten-clock run above. A
+small testbench in kirimasim confirmed one tick every ten clocks. Booting
+Linux with this setting remains unverified in kirimasim.
 
 ### Expected run time
 

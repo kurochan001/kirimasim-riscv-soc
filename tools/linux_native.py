@@ -12,7 +12,7 @@ import sys
 import time
 
 import cva6
-from linux_rtl import TRACE, commands, require, stream_hash, verify
+from linux_rtl import TRACE, commands, defines, require, stream_hash, verify
 from sim_common import ROOT, digest, load, save, version
 
 SOURCE = cva6.BUILD / "linux"
@@ -59,8 +59,8 @@ def run_native(seconds):
     require(exe, "set KIRIMASIM to the kirimasim executable")
     require(shutil.disk_usage(SOURCE).free >= RESERVE, "less than 25 GiB available")
     run, expected = prepare(WORK, seconds)
-    args = ["--single-unit", "--top=linux_tb", "--timescale=1ns/1ps", "+define+SYNTHESIS",
-            "+define+CVA6_TIMER", "+define+CVA6_IO", "+define+CVA6_PLATFORM", "--state=4",
+    args = ["--single-unit", "--top=linux_tb", "--timescale=1ns/1ps",
+            *("+define+" + name for name in defines(True)), "--state=4",
             "--seed=0", "--tier=native", "--cache-dir=../cache", "-f", "vector_mux.f",
             "../../../sim/cva6/linux_tb.sv"]
     run.update(simulator=version(exe), command=["kirimasim", *args])

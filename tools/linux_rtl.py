@@ -20,6 +20,12 @@ from rv64 import BASE, TRACE, require
 from sim_common import ROOT, hashes, load, relative, run_sim, save, version
 
 
+def defines(linux):
+    """Linux needs ten clocks per tick. The SBI probe keeps one."""
+    names = ["SYNTHESIS", "CVA6_TIMER", "CVA6_IO", "CVA6_PLATFORM"]
+    return names + ["CVA6_TIMER_DIV10"] if linux else names
+
+
 def ram_hex(target, regions, end=boot.END):
     """Write every word including gaps. Do not rely on 4-state power-up values."""
     cursor = BASE
@@ -92,11 +98,11 @@ def run(linux, limit, reuse):
               *(ROOT / "tools" / n for n in ("cva6.py", "linux_rtl.py", "linux_qemu.py", "sim_common.py")),
               *(cva6.SIM / n for n in ("config.svh", "linux_bus.svh", "linux_devices.svh"))]
     cmd = [str(Path(exe).resolve()), "--single-unit", "--top=linux_tb", "--timescale=1ns/1ps",
-           "+define+SYNTHESIS", "+define+CVA6_TIMER", "+define+CVA6_IO", "+define+CVA6_PLATFORM",
+           *("+define+" + name for name in defines(linux)),
            "--state=4", "--seed=0", "--tier=vm", "--cache-dir=../cache", "-f", listing.name,
            relative(top, work)]
     result = {"test": work.name, "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, "
-              "direct vector mux, 128 MiB, one tick per cycle",
+              "direct vector mux, 128 MiB, one tick per " + ("ten cycles" if linux else "cycle"),
               "revisions": {k: v["revision"] for k, v in cva6.LOCK["repositories"].items()},
               "inputs": hashes(inputs), "boot": payload, "token": token,
               "command": ["kirimasim", *cmd[1:]], "simulator": version(exe), "wall_limit": limit}

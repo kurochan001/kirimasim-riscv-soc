@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from linux_rtl import BASE, TRACE, commands, ram_hex, verify
+from linux_rtl import BASE, TRACE, commands, defines, ram_hex, verify
 from linux_status import recent_pc
 
 
@@ -26,6 +26,12 @@ class LinuxPlatform(unittest.TestCase):
         for bad in (BASE - 8, BASE + 1, BASE + 40):
             with self.assertRaises(ValueError):
                 ram_hex(target, [(bad, data)], BASE + 40)
+
+    def test_only_linux_divides_the_timer(self):
+        from linux_diagnostic import build_command
+        self.assertEqual(set(defines(True)) - set(defines(False)), {"CVA6_TIMER_DIV10"})
+        self.assertIn("-DCVA6_TIMER_DIV10", build_command("linux"))
+        self.assertNotIn("-DCVA6_TIMER_DIV10", build_command("sbi"))
 
     def test_sbi_or_shell(self):
         trace = self.work / TRACE
