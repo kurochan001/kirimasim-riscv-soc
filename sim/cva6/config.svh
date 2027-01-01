@@ -26,7 +26,8 @@
   response_t rsp;
 
   localparam logic [63:0] MtimeAddr = 64'h0200_bff8;
-  logic [63:0] mtime;
+  localparam logic [63:0] MtimecmpAddr = 64'h0200_4000;
+  logic [63:0] mtime, mtimecmp;
 `ifdef CVA6_TIMER
   localparam bit HasTimer = 1;
   // Start above 32 bits so a truncated time read cannot pass.
@@ -38,3 +39,4 @@
   localparam bit HasTimer = 0;
   assign mtime = '0;
 `endif
+  wire timer_irq = HasTimer && (mtime >= mtimecmp);

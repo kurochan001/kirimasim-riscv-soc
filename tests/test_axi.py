@@ -74,3 +74,23 @@ AXI mem 3 80002000 87654321
                          ("0 3 0", "1 3 0"), ("0 3 0", "0 3 1"), ("bff8", "bff0")]:
             with self.subTest(old=old, new=new), self.assertRaises(ValueError):
                 replay(text.replace(old, new), "", timer=True)
+
+    def test_mtimecmp_readback_and_mmio_limits(self):
+        text = """AXI ar 1 1f 02004000 0 3 0
+AXI r 2 1f ffffffffffffffff 1 0
+AXI w 3 0000000100000120 ff 1
+AXI aw 5 1f 02004000 0 3 0 00
+AXI b 7 1f 0
+AXI ar 9 1f 02004000 0 3 0
+AXI r 10 1f 0000000100000120 1 0
+"""
+        bus = replay(text, "", timer=True, compare=True)
+        self.assertEqual(bus["compare_writes"], [(7, 2**32 + 0x120)])
+        self.assertEqual(bus["compare_reads"], [2**64 - 1, 2**32 + 0x120])
+        self.assertEqual(bus["snapshots"], [])
+        with self.assertRaises(ValueError):
+            replay(text, "", timer=True)
+        for a, b in [("ff 1", "0f 1"), ("b 7", "b 6"), ("0 3 0", "1 3 0"),
+                     ("0120 1 0", "0121 1 0"), ("02004000", "02004008")]:
+            with self.subTest(a=a), self.assertRaises(ValueError):
+                replay(text.replace(a, b), "", timer=True, compare=True)

@@ -112,3 +112,33 @@ class PrivilegeChecks(unittest.TestCase):
                 check_time(bus, modified, image)
         with self.assertRaises(ValueError):
             check_time(bus, commits, "c00025730ff0000f\n")
+
+    def test_timer_edges_and_forwarding(self):
+        from privilege_check import check_timer
+        base, maximum = 2**32, 2**64 - 1
+        bus = dict(snapshots=[1, 2, 3], mtime=[], compare_reads=[maximum],
+                   compare_writes=[], edges=[])
+        commits = [(3, BASE, 0x0004b283, maximum)]
+        for start in (100, 500, 900):
+            limit = base + start + 240
+            bus["mtime"].extend([base + start, limit + 4])
+            bus["compare_reads"].append(limit)
+            bus["compare_writes"].extend([(start + 10, limit), (start + 260, maximum)])
+            bus["edges"].extend([(start + 240, 1, limit, limit),
+                                 (start + 260, 0, limit + 20, maximum)])
+            commits.extend((3, BASE, 0x00043283, n) for n in (base + start, limit, limit + 4))
+            commits.extend([(3, BASE, 0x344aa073, None), (1, BASE, 0x144022f3, 32),
+                            (3, BASE, 0x344ab073, None), (1, BASE, 0x144022f3, 0),
+                            (1, BASE, 0x10200073, None)])
+        periods = check_timer(bus, commits)["timer_periods"]
+        self.assertEqual([p["due"] for p in periods], [340, 740, 1140])
+        for key in bus:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_timer(bus | {key: bus[key][1:]}, commits)
+        for cycle in (339, 341):
+            with self.subTest(cycle=cycle), self.assertRaises(ValueError):
+                check_timer(bus | dict(edges=[(cycle, 1, base+cycle, base+340), *bus["edges"][1:]]),
+                            commits)
+        for drop in (2, 4, 6, 7, 8):
+            with self.subTest(drop=drop), self.assertRaises(ValueError):
+                check_timer(bus, commits[:drop] + commits[drop+1:])

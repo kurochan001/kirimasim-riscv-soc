@@ -116,3 +116,17 @@ The [firmware](../firmware/cva6/rdtime.S) enables and reads back `mcounteren.TM`
 | 2 | 4294967794 | 4294967826 | 4294967848 |
 
 With the upstream memory attributes, a control run had the same retirement log but one additional read at cycle 490. Marking the region non-idempotent removed that transfer. These observations do not identify the exact pipeline event that issued it.
+
+## M7a-6 timer interrupt forwarding
+
+Run `make m7a-6-timer` or `python3 tools/cva6.py all --case timer --vector-mux`. The [timer test](../firmware/cva6/timer.S) uses separate M and S handlers and the [trap vector workaround](#trap-vector-selection). The bench implements hart 0's 64-bit `mtimecmp` at `0x02004000` and resets it to all ones. The timer input is high when `mtime >= mtimecmp`. This model covers aligned single-beat reads of both registers and full-width writes to the comparator. Writing `mtime` is outside this test.
+
+With `SstcEn=0`, M can set and clear STIP in `mip`. See the [Machine ISA sections on interrupt registers and the machine timer](https://docs.riscv.org/reference/isa/priv/machine.html). M schedules a deadline 240 ticks after its sample. On MTIP it checks the time, disarms the comparator and sets STIP. S records the interrupt and uses an environment call to ask M to clear STIP and rearm until three notifications have arrived. S verifies that STIP cleared before each SRET.
+
+[Recorded on 2027-01-01](results/cva6-m7a-6-timer.json) in kirimasim 0.7.5, four-state VM. Seeds 0 and 73 produced identical AXI and retirement logs. The host reconstructed each deadline from the accepted transfers and checked all six timer input transitions, the interrupt causes, S-mode pending bits and RAM counts. Both runs retired 492 instructions and exited at cycle 1,645 with code 0. Five property attempts remained pending.
+
+| Round | Compare active | MTIP asserted | M sampled time | MTIP cleared |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 420 | 648 | 684 | 699 |
+| 2 | 844 | 1072 | 1094 | 1107 |
+| 3 | 1214 | 1442 | 1464 | 1477 |

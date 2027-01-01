@@ -29,6 +29,7 @@ assign rsp.w_ready = !buffered && !rsp.b_valid;
 always @(posedge clk) begin
     if (!rst_n) begin
         cycle <= 0;
+        mtimecmp <= '1;
         rsp.r_valid <= 0;
         rsp.b_valid <= 0;
         rsp.r <= '0;
@@ -45,7 +46,7 @@ always @(posedge clk) begin
         end
 
         if (req.ar_valid && rsp.ar_ready) begin
-            if (HasTimer && req.ar.addr == MtimeAddr) begin
+            if (HasTimer && (req.ar.addr == MtimeAddr || req.ar.addr == MtimecmpAddr)) begin
                 if (req.ar.size != 3 || req.ar.len || req.ar.lock || req.ar.burst !== 1)
                     $fatal(1, "invalid mtime read");
             end else if (!valid_range(req.ar.addr, req.ar.len, req.ar.size) || req.ar.burst !== 1 ||
@@ -57,7 +58,9 @@ always @(posedge clk) begin
             rsp.r_valid <= 1;
             rsp.r.id <= req.ar.id;
             rsp.r.last <= req.ar.len == 0;
-            rsp.r.data <= (HasTimer && req.ar.addr == MtimeAddr) ? mtime : ram[req.ar.addr[15:3]];
+            if (HasTimer && req.ar.addr == MtimeAddr) rsp.r.data <= mtime;
+            else if (HasTimer && req.ar.addr == MtimecmpAddr) rsp.r.data <= mtimecmp;
+            else rsp.r.data <= ram[req.ar.addr[15:3]];
             rsp.r.resp <= req.ar.lock ? axi_pkg::RESP_EXOKAY : axi_pkg::RESP_OKAY;
             if (req.ar.lock) begin
                 reserved <= 1;
@@ -76,9 +79,9 @@ always @(posedge clk) begin
         end
 
         if (req.aw_valid && rsp.aw_ready) begin
-            if (req.aw.addr == Exit) begin
+            if (req.aw.addr == Exit || (HasTimer && req.aw.addr == MtimecmpAddr)) begin
                 if (req.aw.len || req.aw.size != 3 || req.aw.atop || req.aw.lock)
-                    $fatal(1, "invalid exit");
+                    $fatal(1, "invalid MMIO write");
             end else if (!valid_range(req.aw.addr, req.aw.len, req.aw.size))
                 $fatal(1, "invalid write %h", req.aw.addr);
             if (req.aw.burst !== 1 ||
@@ -99,7 +102,7 @@ always @(posedge clk) begin
             logic success;
             lanes = ((9'd1 << (1 << aw.size)) - 1) << wr_addr[2:0];
             if (w.last !== (wr_left == 0) || (w.strb & ~lanes) !== 0 ||
-                ((aw.lock || aw.atop != 0 || wr_addr == Exit) && w.strb !== 8'hff))
+                ((aw.lock || aw.atop != 0 || wr_addr == Exit || wr_addr == MtimecmpAddr) && w.strb !== 8'hff))
                 $fatal(1, "invalid write lanes or last flag");
             success = reserved && !kill_reservation && reservation_addr == wr_addr &&
                       reservation_id == aw.id;
@@ -122,7 +125,8 @@ always @(posedge clk) begin
                     if (w.strb[lane]) after_word[lane*8 +: 8] = w.data[lane*8 +: 8];
             end
             if (aw.lock || reservation_addr[63:3] == wr_addr[63:3]) reserved <= 0;
-            if (wr_addr != Exit && (!aw.lock || success)) ram[wr_addr[15:3]] <= after_word;
+            if (HasTimer && wr_addr == MtimecmpAddr) mtimecmp <= w.data;
+            else if (wr_addr != Exit && (!aw.lock || success)) ram[wr_addr[15:3]] <= after_word;
             buffered <= 0;
             if (w.last) begin
                 writing <= 0;
@@ -159,7 +163,18 @@ always @(posedge clk) if (rst_n) begin
         $display("AXI r %0d %h %h %b %h", cycle, rsp.r.id, rsp.r.data, rsp.r.last, rsp.r.resp);
     if (rsp.b_valid && req.b_ready) begin
         $display("AXI b %0d %h %h", cycle, rsp.b.id, rsp.b.resp);
-        if (aw.addr != Exit)
+        if (aw.addr != Exit && aw.addr != MtimecmpAddr)
             $display("AXI mem %0d %h %h", cycle, aw.addr, ram[aw.addr[15:3]]);
+    end
+end
+
+// Observe transitions at the same edge as the core samples the timer input.
+logic last_timer_irq;
+always @(posedge clk) begin
+    if (!rst_n) last_timer_irq <= 0;
+    else begin
+        if (timer_irq != last_timer_irq)
+            $display("MTIP %0d %b %h %h", cycle, timer_irq, mtime, mtimecmp);
+        last_timer_irq <= timer_irq;
     end
 end

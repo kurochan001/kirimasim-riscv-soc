@@ -3,7 +3,7 @@
 
 from itertools import groupby
 
-from rv64 import BASE, MMU, SIZE, require
+from rv64 import BASE, DISABLED, MMU, MTIMECMP, SIZE, TIMER_START, require
 
 
 def retirements(trace, allow_exec):
@@ -92,11 +92,41 @@ def check_time(bus, commits, image):
                                for a, b, c in zip(samples[::3], samples[1::3], samples[2::3])])
 
 
+def check_timer(bus, commits):
+    require(bus["snapshots"] == [1, 2, 3], "missing S timer acknowledgement")
+    require(len(bus["mtime"]) == len(bus["compare_writes"]) == 6, "timer access count")
+    expected_reads = [DISABLED]
+    expected_loads = [(3, DISABLED)]
+    transitions, periods = [], []
+    for i in range(0, 6, 2):
+        start, service = bus["mtime"][i:i+2]
+        (armed, limit), (cleared, stop) = bus["compare_writes"][i:i+2]
+        due = limit - TIMER_START
+        require(limit == start + 240 and stop == DISABLED, "wrong deadline or disarm value")
+        require(start - TIMER_START < armed < due <= service - TIMER_START < cleared,
+                "timer fired outside programmed window")
+        expected_reads.append(limit)
+        expected_loads.extend([(3, start), (3, limit), (3, service)])
+        transitions.extend([(due, 1, limit, limit), (cleared, 0, TIMER_START + cleared, DISABLED)])
+        periods.append(dict(armed=armed, due=due, serviced=service - TIMER_START, cleared=cleared))
+    require(bus["edges"] == transitions, "wrong MTIP edges")
+    require(bus["compare_reads"] == expected_reads, "mtimecmp readback")
+    require([(m, v) for m, _, op, v in commits if op & 0x707f == 0x3003] == expected_loads,
+            "timer retirement mismatch")
+    require([(m, op, v) for m, _, op, v in commits if op in (0x344aa073, 0x344ab073, 0x144022f3)]
+            == [(3, 0x344aa073, None), (1, 0x144022f3, 32),
+                (3, 0x344ab073, None), (1, 0x144022f3, 0)] * 3, "STIP set or acknowledgement")
+    require(sum(m == 1 and op == 0x10200073 for m, _, op, _ in commits) == 3, "SRET count")
+    return dict(timer_periods=periods)
+
+
 def check(bus, trace, data, exit_addr, case="privilege", image=""):
     allow_exec = case == "mmu-exec"
     commits = list(retirements(trace, allow_exec))
     require(commits and commits[0][1] == bus["first"] == BASE, "missing boot")
     writes = [(data, 1)] * len(bus["snapshots"])
+    if case == "timer":
+        writes = [(MTIMECMP, 1), (MTIMECMP, 1), (data, 1)] * 3
     if case in MMU:
         require(len(writes) >= 2, "missing PTE update")
         writes[1] = (BASE + 0x8000, 1)
@@ -111,7 +141,12 @@ def check(bus, trace, data, exit_addr, case="privilege", image=""):
             require(mode == (op >> 28), "wrong trap handler mode")
             causes.append((mode, value))
     details = {}
-    if case == "rdtime":
+    if case == "timer":
+        details = check_timer(bus, commits)
+        expected_modes = [3, 1] * 7 + [3]
+        irq = 1 << 63
+        expected_causes = [(3, irq | 7), (1, irq | 5), (3, 9)] * 3 + [(3, 9)]
+    elif case == "rdtime":
         details = check_time(bus, commits, image)
         expected_modes = [3, 1, 3, 1, 3, 1, 3]
         expected_causes = [(3, 2), (3, 2), (3, 9)]

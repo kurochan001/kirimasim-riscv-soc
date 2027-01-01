@@ -156,13 +156,13 @@ def run(work, args):
     cmd = [exe, "--single-unit", f"--top={top}", "--timescale=1ns/1ps", "+define+SYNTHESIS",
            "--state=4", f"--seed={args.seed}", f"--tier={args.tier}", "--cache-dir=../cache",
            "-f", relative(listing, work), relative(tb, work)]
-    if work.name == "rdtime":
+    if work.name in ("rdtime", "timer"):
         cmd.insert(5, "+define+CVA6_TIMER")
     record = {"test": work.name, "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
               "revisions": {key: v["revision"] for key, v in LOCK["repositories"].items()},
               "simulator": version(exe), "command": ["kirimasim", *cmd[1:]], "seed": args.seed,
               "inputs": hashes(inputs)}
-    if work.name == "rdtime":
+    if work.name in ("rdtime", "timer"):
         record["configuration"] += ", mtime at 0x0200bff8, one tick per clock, non-idempotent 0x02000000-0x0200ffff"
     if args.vector_mux:
         record["configuration"] += ", direct trap base selected with if/else"

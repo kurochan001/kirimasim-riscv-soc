@@ -4,7 +4,7 @@
 from collections import deque
 
 import privilege_check
-from rv64 import BASE, PRIVILEGED, SIZE, require
+from rv64 import BASE, DISABLED, MTIMECMP, PRIVILEGED, SIZE, TIMER_START, require
 
 MTIME = 0x0200bff8
 EXIT = 0x10000008
@@ -13,7 +13,7 @@ MIXED = 0xDEADBEEFBBCCAA88
 RESERVED = 0x1FFFFFFFF
 
 
-def replay(text, image, timer=False):
+def replay(text, image, timer=False, compare=False):
     # The device updates packed words. This model updates individual bytes
     # from the observed byte enables and computes each address from the index.
     ram = bytearray().join(bytes.fromhex(w)[::-1] for w in image.splitlines()) if image else bytearray(SIZE)
@@ -24,6 +24,8 @@ def replay(text, image, timer=False):
     reservation = None
     snapshots = []
     mtime = []
+    deadline = DISABLED
+    compare_writes, compare_reads, edges = [], [], []
     read_bursts, write_bursts, strobes, exclusive = [], [], [], []
     w_minus_aw, returns, stops = [], [], []
     stalls = {"stall_r": 0, "stall_b": 0}
@@ -32,6 +34,11 @@ def replay(text, image, timer=False):
     mem_check = None
     first = None
     for line in text.splitlines():
+        if line.startswith("MTIP "):
+            _, tick, level, now, limit = line.split()
+            require(compare and 0 <= int(tick) <= 8192, "unexpected timer transition")
+            edges.append((int(tick), int(level), int(now, 16), int(limit, 16)))
+            continue
         if not line.startswith("AXI "):
             continue
         _, tag, cycle, *fields = line.split()
@@ -48,7 +55,8 @@ def replay(text, image, timer=False):
             require(0 < count <= 256 and size == 3 and addr % 8 == 0 and lock in (0, 1),
                     "invalid aligned 64-bit request")
             time_read = timer and tag == "ar" and addr == MTIME and count == 1 and lock == 0
-            require(time_read or (BASE <= addr <= BASE + SIZE - count * 8 and
+            compare_access = compare and addr == MTIMECMP and count == 1 and not lock
+            require(time_read or compare_access or (BASE <= addr <= BASE + SIZE - count * 8 and
                      (addr & 4095) + count * 8 <= 4096) or
                     (tag == "aw" and addr == EXIT and count == 1), "address range")
             if tag == "ar":
@@ -61,8 +69,11 @@ def replay(text, image, timer=False):
                 for i in range(count):
                     offset = addr - BASE + 8 * i
                     if time_read:
-                        value = (1 << 32) + c
+                        value = TIMER_START + c
                         mtime.append(value)
+                    elif compare_access:
+                        value = deadline
+                        compare_reads.append(value)
                     else:
                         value = int.from_bytes(ram[offset:offset+8], "little")
                     reads.append((ident, value, int(i == count - 1), lock))
@@ -91,7 +102,9 @@ def replay(text, image, timer=False):
             require(pending is not None and pending[2] == 0, "early or duplicate B")
             ident, addr, _, status, _, _ = pending
             require(tuple(int(f, 16) for f in fields) == (ident, status), f"write response at {c}")
-            if addr != EXIT:
+            if addr == MTIMECMP:
+                require(c >= compare_writes[-1][0], "early compare response")
+            elif addr != EXIT:
                 mem_check = (c, addr, int.from_bytes(ram[addr-BASE:addr-BASE+8], "little"))
             else:
                 stops.append(c)
@@ -113,6 +126,14 @@ def replay(text, image, timer=False):
                 addr = start + 8 * index
                 data, strobe, last, _ = beats.popleft()
                 require(last == (index + 1 == count), "incorrect WLAST")
+                if addr == MTIMECMP:
+                    require(strobe == 255 and not lock and not atop and 0 <= data <= DISABLED,
+                            "bad mtimecmp write")
+                    # The bench buffers W independently and applies the write one
+                    # edge after both handshakes. The core sees it on the next edge.
+                    compare_writes.append((max(aw_cycle, c) + 2, data))
+                    deadline = data
+                    continue
                 if addr == EXIT:
                     require(data == 0 and strobe == 255 and not lock and not atop, "bad exit store")
                     continue
@@ -134,7 +155,8 @@ def replay(text, image, timer=False):
             pending = (ident, start, 0, int(success), 0, aw_cycle)
 
     require(not (reads or beats or pending or mem_check or reservation), "undrained AXI transaction")
-    return dict(mtime=mtime, reads=read_bursts, writes=write_bursts, strobes=strobes, sc=exclusive,
+    return dict(mtime=mtime, compare_writes=compare_writes, compare_reads=compare_reads, edges=edges,
+                reads=read_bursts, writes=write_bursts, strobes=strobes, sc=exclusive,
                 atomic_returns=returns, snapshots=snapshots, revocations=kills, first=first,
                 stops=stops, data_skew=w_minus_aw, last_cycle=prev, **stalls)
 
@@ -170,7 +192,7 @@ def evaluate(case, text, trace, image):
     result = {"errors": []}
     try:
         require(case == "burst" or image, "missing CPU image")
-        bus = replay(text, image, timer=case == "rdtime")
+        bus = replay(text, image, timer=case in ("rdtime", "timer"), compare=case == "timer")
         terminal = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
         require(len(terminal) == 1, "expected one terminal event")
         end = terminal[0]

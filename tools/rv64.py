@@ -8,10 +8,13 @@ import time
 from sim_common import ROOT, digest, hashes, relative, save, version
 
 BASE = 0x80000000
+MTIMECMP = 0x02004000
+TIMER_START = 1 << 32
+DISABLED = (1 << 64) - 1
 SIZE = 65536
 FIRMWARE = ROOT / "firmware/cva6"
 MMU = ("mmu", "mmu-exec")
-PRIVILEGED = ("privilege", "split", "rdtime", *MMU)
+PRIVILEGED = ("privilege", "split", "rdtime", "timer", *MMU)
 ISA = {"hello64": "rv64i", "memory": "rv64ia", **dict.fromkeys(PRIVILEGED, "rv64i_zicsr_zifencei")}
 TRACE = "trace_hart_0_commit.log"
 
