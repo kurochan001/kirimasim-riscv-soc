@@ -1,0 +1,33 @@
+--- a/kernel/main.c
++++ b/kernel/main.c
+@@ -11,6 +11,21 @@
+ main()
+ {
+   if (cpuid() == 0) {
++    // Use xv6's actual trap vectors, clockintr, tickslock and wakeup.
++    procinit();
++    trapinit();
++    trapinithart();
++    plicinit();
++    plicinithart();
++    intr_on();
++    while (*(volatile uint *)&ticks < 3)
++      asm volatile("nop" ::: "memory");
++    intr_off();
++    uint64 pending;
++    asm volatile("csrr %0, sip" : "=r"(pending));
++    *(volatile uint64 *)0x10000008 = (ticks != 3 || (pending & SIE_STIE)) ? 1 : 0;
++    for (;;)
++      ;
+     consoleinit();
+     printkinit();
+     printk("\n");
+--- a/kernel/machine.S
++++ b/kernel/machine.S
+@@ -4,5 +4,5 @@
+ .equ MTIME,    0x0200bff8
+ .equ MTIMECMP, 0x02004000
+-.equ TICK,     1000000
++.equ TICK,     4096
+ .global timerinit
+ timerinit:

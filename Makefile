@@ -61,3 +61,8 @@ m7b-disk:
 
 m7b-disk-check:
 	$(PYTHON) tools/xv6_disk_check.py
+
+.PHONY: m7b-timer m7b-permissions
+m7b-timer m7b-permissions:
+	$(PYTHON) tools/xv6_probe.py $(patsubst m7b-%,%,$@)
+	$(PYTHON) tools/xv6_probe_check.py $(patsubst m7b-%,%,$@)
