@@ -49,3 +49,7 @@ m7a-7:
 .PHONY: m7b-build
 m7b-build:
 	$(PYTHON) tools/xv6.py build
+
+.PHONY: m7b-banner
+m7b-banner:
+	$(PYTHON) tools/xv6_run.py

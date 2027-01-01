@@ -16,3 +16,7 @@ Two clean builds with the [recorded tools](results/xv6-build.json) produced iden
 The [port](../firmware/xv6/cva6.patch) uses eight process slots, enables only UART source 10 at the PLIC and sets A on leaf PTEs and D on writable leaves. The [M-mode handler](../firmware/xv6/machine.S) reads the M7a-6 memory-mapped clock directly, disarms MTIP and forwards STIP. Only an S ecall at the rearm routine can clear STIP and schedule the next tick. U ecalls remain with xv6.
 
 The [offline tests](../tests/test_xv6.py) check placement, overlap including BSS, entry permissions, disk size and the superblock. Runtime checks still include repeated timers, page permissions, disk contents before and after allocator setup and through the live mapping, and the interactive shell test.
+
+## First UART output
+
+Set `KIRIMASIM` as in the [CVA6 guide](CVA6.md). Run `make m7b-banner` and repeat with `python3 tools/xv6_run.py --seed 73`. The [two VM runs](results/xv6-banner.json) used the M7a direct-vector workaround. Both retired 3,830 instructions with identical commit and event logs. Hart 0 started at `0x80000000`, programmed the first timer deadline for 1,000,000 ticks after the MMIO sample, and entered S-mode at `0x80000e60` via MRET. The kernel configured the UART with divisor 3. The [bench](../sim/cva6/xv6_tb.sv) saw the final response for all 24 bytes of `\nxv6 kernel is booting\n\n` at cycle 6,443. This probe stops before `kinit()`. It exercises the UART setup and polling path. UART interrupts and shell input remain unverified.

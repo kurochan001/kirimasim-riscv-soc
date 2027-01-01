@@ -45,3 +45,32 @@ class Xv6Layout(unittest.TestCase):
         self.disk[1029] ^= 1
         with self.assertRaises(ValueError):
             xv6.layout(kernel(), self.disk)
+
+
+class Xv6Banner(unittest.TestCase):
+    def setUp(self):
+        import xv6_run
+        self.check = xv6_run.check_banner
+        self.trace = ("3 0x0000000080000000 (0x00008117)\n"
+                      "3 0x0000000080000086 (0x30200073)\n"
+                      "1 0x0000000080000e60 (0x1141)\n")
+        self.events = ("XV6 release 0000000080000000 1048576\n"
+                       "XV6 timer 444 00000001000001ae 00000001000f43ee\n")
+        self.events += "".join(f"IO tx {500 + i} {byte:02x}\n"
+                               for i, byte in enumerate(b"\nxv6 kernel is booting\n\n"))
+        self.events += "XV6 banner 524\n"
+
+    def test_acknowledged_bytes(self):
+        self.assertEqual(self.check(self.events, self.trace)["cycles"], 524)
+        for events in (self.events.replace("501 78", "501 79"),
+                       self.events.replace("0f43ee", "0f43ef"),
+                       self.events.replace("banner 524", "banner 523"),
+                       self.events.split("XV6 banner")[0], self.events + "CVA6 exit 525 1\n"):
+            with self.assertRaises(ValueError):
+                self.check(events, self.trace)
+
+    def test_requires_supervisor_entry(self):
+        for trace in ("", self.trace.replace("30200073", "00000073"),
+                      self.trace.replace("1 0x", "3 0x")):
+            with self.assertRaises(ValueError):
+                self.check(self.events, trace)

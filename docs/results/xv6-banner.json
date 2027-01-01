@@ -1,0 +1,228 @@
+[
+  {
+    "command": [
+      "kirimasim",
+      "--single-unit",
+      "--top=xv6_tb",
+      "--timescale=1ns/1ps",
+      "+define+SYNTHESIS",
+      "+define+CVA6_XV6",
+      "+define+CVA6_TIMER",
+      "+define+CVA6_IO",
+      "+define+CVA6_PLATFORM",
+      "--state=4",
+      "--seed=0",
+      "--tier=vm",
+      "--cache-dir=../cache",
+      "-f",
+      "vector_mux.f",
+      "../../../sim/cva6/xv6_tb.sv"
+    ],
+    "commit_sha256": "4e2b1ec282cae94c50d2d672dbbcda885186ce42447b27c51979be246b1fa413",
+    "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, non-idempotent UART, PLIC and CLINT, one tick per cycle",
+    "cycles": 6443,
+    "events_sha256": "00917d4464ccd907852cbb873bc4f211745fee0f80d2a354405577b64a8b748d",
+    "firmware": {
+      "archive_sha256": "cb8d8c32b978adc5d6b46e00d95aa739ef87f4fd66e459e35dcf5a4034d8d2cd",
+      "command": [
+        "gmake",
+        "-s",
+        "-j4",
+        "QEMU=true",
+        "TOOLPREFIX=riscv64-elf-",
+        "UPROGS=user/_init user/_sh user/_echo user/_cat user/_ls",
+        "kernel/kernel",
+        "fs.img"
+      ],
+      "fs_sha256": "96c815bb7f9ee058468e330692fdb1763799add57594bd3567a4db3b212aeecf",
+      "image_sha256": "e0f84667132065aaaadc843b1b949d5160e1dc24f4798598027bd357d75051c8",
+      "inputs": {
+        "firmware/xv6/LICENSE": "d40321b1b6fe0b9be17fbb7fa87336dbcc8dfdd40c1d2530086e69f0d23ddd1c",
+        "firmware/xv6/cva6.patch": "378e1481a4e8b5d76e2e7fd13c1d0b490286c7dbea46056f62ac1166a5286bee",
+        "firmware/xv6/machine.S": "d680623ccfc5100e350f34b76e86f8e018a862e0ef6ba66ecaabc3a49d07c5e3",
+        "firmware/xv6/ramdisk.c": "dbf2ede235bf23a80eec16903c586892192bb0868ace2d80130015504eeb07b2",
+        "tools/rv64.py": "44e7f7dbdb3c94fb3f4fe09d10bde1111543fd46622c35cd980bbbcd006ac859",
+        "tools/xv6.py": "7b7f1cd83caee609b9f09f30c5a77e73af2c807a7693df50c84fb951de9ae9cc"
+      },
+      "kernel_sha256": "f1c336e2012b5d1bc60e78e6672539a23ce893d4cf3ad521a83063ec591f0ce2",
+      "layout": {
+        "disk_bytes": 524288,
+        "entry": 2147483648,
+        "free_pages": 107,
+        "phystop": 2148007936,
+        "ram_end": 2148532224,
+        "segments": [
+          {
+            "address": 2147483648,
+            "file_bytes": 30584,
+            "flags": 5,
+            "memory_bytes": 30584
+          },
+          {
+            "address": 2147516416,
+            "file_bytes": 16,
+            "flags": 6,
+            "memory_bytes": 53208
+          }
+        ]
+      },
+      "ram_sha256": "e0ee7503a9f59a526fad78a85a26bf520c72329ac812e0b3c981de32db285e3a",
+      "revision": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+      "source": "https://codeload.github.com/mit-pdos/xv6-riscv/tar.gz/fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+      "target": "RV64GC, hart 0, 8 process slots",
+      "tools": {
+        "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+        "host_cc": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+        "ld": "GNU ld (GNU Binutils) 2.47.20260726",
+        "make": "GNU Make 4.4.1"
+      }
+    },
+    "host_timeout": false,
+    "inputs": {
+      "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+      "build/cva6/xv6/csr_vector_mux.sv": "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b",
+      "build/cva6/xv6/vector_mux.f": "661c295e1bcf9cea38a817cbd921dbd2f4f9d7fc22429df20eff65b80e738fec",
+      "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+      "sim/cva6/axi_ram.svh": "67d2bdaa9d21330474e6bb0e1706ddf5922626a74419e8763f48978e6bbb3a76",
+      "sim/cva6/config.svh": "a187be40a15fd3cca8567cd42777a39d313bdfdb8bce9ca0752777102f132e5a",
+      "sim/cva6/core.svh": "23158d1e750a22c8ecc701961850e4fd10889f2fec744137c5b5f170df6631ab",
+      "sim/cva6/io_devices.svh": "7040fd7f28d954e35545d81a3d5aec4f7e5bc17dc57a63ab3da5164d211a7f52",
+      "sim/cva6/xv6_tb.sv": "10a02056bb348e170c71fcca971519c19084469bb28ee3e8b65762e3b299bfd6",
+      "tools/cva6.py": "96b101c3bda604941c57b5fa4d8fae87427eae97a6275ff47120d672635a1fc9",
+      "tools/xv6_run.py": "90951dbf7b7570ff09fbfde6604201c2e2c8cba63b373dd01e792a1fe92124f0"
+    },
+    "last_event": "UART banner acknowledged",
+    "max_rss_bytes": 381943808,
+    "mtime": 4294967726,
+    "mtimecmp": 4295967726,
+    "retired": 3830,
+    "returncode": 0,
+    "revisions": {
+      "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+      "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+      "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+      "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+    },
+    "seed": 0,
+    "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+    "supervisor_entry": "0x0000000080000e60",
+    "test": "xv6-banner",
+    "uart": "\nxv6 kernel is booting\n\n",
+    "verdict": "PASS",
+    "wall_limit": 180,
+    "wall_seconds": 17.0991
+  },
+  {
+    "command": [
+      "kirimasim",
+      "--single-unit",
+      "--top=xv6_tb",
+      "--timescale=1ns/1ps",
+      "+define+SYNTHESIS",
+      "+define+CVA6_XV6",
+      "+define+CVA6_TIMER",
+      "+define+CVA6_IO",
+      "+define+CVA6_PLATFORM",
+      "--state=4",
+      "--seed=73",
+      "--tier=vm",
+      "--cache-dir=../cache",
+      "-f",
+      "vector_mux.f",
+      "../../../sim/cva6/xv6_tb.sv"
+    ],
+    "commit_sha256": "4e2b1ec282cae94c50d2d672dbbcda885186ce42447b27c51979be246b1fa413",
+    "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, non-idempotent UART, PLIC and CLINT, one tick per cycle",
+    "cycles": 6443,
+    "events_sha256": "00917d4464ccd907852cbb873bc4f211745fee0f80d2a354405577b64a8b748d",
+    "firmware": {
+      "archive_sha256": "cb8d8c32b978adc5d6b46e00d95aa739ef87f4fd66e459e35dcf5a4034d8d2cd",
+      "command": [
+        "gmake",
+        "-s",
+        "-j4",
+        "QEMU=true",
+        "TOOLPREFIX=riscv64-elf-",
+        "UPROGS=user/_init user/_sh user/_echo user/_cat user/_ls",
+        "kernel/kernel",
+        "fs.img"
+      ],
+      "fs_sha256": "96c815bb7f9ee058468e330692fdb1763799add57594bd3567a4db3b212aeecf",
+      "image_sha256": "e0f84667132065aaaadc843b1b949d5160e1dc24f4798598027bd357d75051c8",
+      "inputs": {
+        "firmware/xv6/LICENSE": "d40321b1b6fe0b9be17fbb7fa87336dbcc8dfdd40c1d2530086e69f0d23ddd1c",
+        "firmware/xv6/cva6.patch": "378e1481a4e8b5d76e2e7fd13c1d0b490286c7dbea46056f62ac1166a5286bee",
+        "firmware/xv6/machine.S": "d680623ccfc5100e350f34b76e86f8e018a862e0ef6ba66ecaabc3a49d07c5e3",
+        "firmware/xv6/ramdisk.c": "dbf2ede235bf23a80eec16903c586892192bb0868ace2d80130015504eeb07b2",
+        "tools/rv64.py": "44e7f7dbdb3c94fb3f4fe09d10bde1111543fd46622c35cd980bbbcd006ac859",
+        "tools/xv6.py": "7b7f1cd83caee609b9f09f30c5a77e73af2c807a7693df50c84fb951de9ae9cc"
+      },
+      "kernel_sha256": "f1c336e2012b5d1bc60e78e6672539a23ce893d4cf3ad521a83063ec591f0ce2",
+      "layout": {
+        "disk_bytes": 524288,
+        "entry": 2147483648,
+        "free_pages": 107,
+        "phystop": 2148007936,
+        "ram_end": 2148532224,
+        "segments": [
+          {
+            "address": 2147483648,
+            "file_bytes": 30584,
+            "flags": 5,
+            "memory_bytes": 30584
+          },
+          {
+            "address": 2147516416,
+            "file_bytes": 16,
+            "flags": 6,
+            "memory_bytes": 53208
+          }
+        ]
+      },
+      "ram_sha256": "e0ee7503a9f59a526fad78a85a26bf520c72329ac812e0b3c981de32db285e3a",
+      "revision": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+      "source": "https://codeload.github.com/mit-pdos/xv6-riscv/tar.gz/fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+      "target": "RV64GC, hart 0, 8 process slots",
+      "tools": {
+        "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+        "host_cc": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+        "ld": "GNU ld (GNU Binutils) 2.47.20260726",
+        "make": "GNU Make 4.4.1"
+      }
+    },
+    "host_timeout": false,
+    "inputs": {
+      "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+      "build/cva6/xv6/csr_vector_mux.sv": "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b",
+      "build/cva6/xv6/vector_mux.f": "661c295e1bcf9cea38a817cbd921dbd2f4f9d7fc22429df20eff65b80e738fec",
+      "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+      "sim/cva6/axi_ram.svh": "67d2bdaa9d21330474e6bb0e1706ddf5922626a74419e8763f48978e6bbb3a76",
+      "sim/cva6/config.svh": "a187be40a15fd3cca8567cd42777a39d313bdfdb8bce9ca0752777102f132e5a",
+      "sim/cva6/core.svh": "23158d1e750a22c8ecc701961850e4fd10889f2fec744137c5b5f170df6631ab",
+      "sim/cva6/io_devices.svh": "7040fd7f28d954e35545d81a3d5aec4f7e5bc17dc57a63ab3da5164d211a7f52",
+      "sim/cva6/xv6_tb.sv": "10a02056bb348e170c71fcca971519c19084469bb28ee3e8b65762e3b299bfd6",
+      "tools/cva6.py": "96b101c3bda604941c57b5fa4d8fae87427eae97a6275ff47120d672635a1fc9",
+      "tools/xv6_run.py": "90951dbf7b7570ff09fbfde6604201c2e2c8cba63b373dd01e792a1fe92124f0"
+    },
+    "last_event": "UART banner acknowledged",
+    "max_rss_bytes": 381927424,
+    "mtime": 4294967726,
+    "mtimecmp": 4295967726,
+    "retired": 3830,
+    "returncode": 0,
+    "revisions": {
+      "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+      "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+      "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+      "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+    },
+    "seed": 73,
+    "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+    "supervisor_entry": "0x0000000080000e60",
+    "test": "xv6-banner",
+    "uart": "\nxv6 kernel is booting\n\n",
+    "verdict": "PASS",
+    "wall_limit": 180,
+    "wall_seconds": 19.4237
+  }
+]

@@ -2,7 +2,16 @@
 // Single-hart test endpoint. Aligned INCR, one address transaction at a time,
 // one independent W buffer. Hold both B and R until individually accepted.
 localparam logic [63:0] Exit = 64'h1000_0008;
+`ifdef CVA6_XV6
+localparam int Words = 131072;
+localparam int CycleLimit = 65536;
+localparam bit WordSwap = 1;
+`else
 localparam int Words = 8192;
+localparam int CycleLimit = 8192;
+localparam bit WordSwap = 0;
+`endif
+localparam int AddrMsb = $clog2(Words) + 2;
 logic [63:0] ram [0:Words-1];
 logic [63:0] rd_addr, wr_addr, reservation_addr;
 logic [7:0] rd_left, wr_left;
@@ -47,7 +56,7 @@ always @(posedge clk) begin
         buffered <= 0;
     end else begin
         cycle <= cycle + 1;
-        if (cycle >= 8192) $fatal(1, "AXI cycle limit");
+        if (cycle >= CycleLimit) $fatal(1, "AXI cycle limit");
         if (kill_reservation) begin
             reserved <= 0;
             $display("AXI kill %0d", cycle);
@@ -72,7 +81,7 @@ always @(posedge clk) begin
             if (io_read) rsp.r.data <= io_value;
             else if (HasTimer && req.ar.addr == MtimeAddr) rsp.r.data <= mtime;
             else if (HasTimer && req.ar.addr == MtimecmpAddr) rsp.r.data <= mtimecmp;
-            else rsp.r.data <= ram[req.ar.addr[15:3]];
+            else rsp.r.data <= ram[req.ar.addr[AddrMsb:3]];
             rsp.r.resp <= req.ar.lock ? axi_pkg::RESP_EXOKAY : axi_pkg::RESP_OKAY;
             if (req.ar.lock) begin
                 reserved <= 1;
@@ -100,7 +109,9 @@ always @(posedge clk) begin
             end else if (!valid_range(req.aw.addr, req.aw.len, req.aw.size))
                 $fatal(1, "invalid write %h", req.aw.addr);
             if (req.aw.burst !== 1 ||
-                ((req.aw.lock || req.aw.atop != 0) && (req.aw.size != 3 || req.aw.len != 0)) ||
+                ((req.aw.lock || req.aw.atop != 0) && (req.aw.len != 0 ||
+                 (req.aw.size != 3 && !(WordSwap && req.aw.size == 2 &&
+                                         req.aw.atop == axi_pkg::ATOP_ATOMICSWAP)))) ||
                 (req.aw.lock && req.aw.atop != 0)) $fatal(1, "unsupported write attributes");
             aw <= req.aw;
             wr_addr <= req.aw.addr;
@@ -117,17 +128,21 @@ always @(posedge clk) begin
             logic success;
             lanes = ((9'd1 << (1 << aw.size)) - 1) << wr_addr[2:0];
             if (w.last !== (wr_left == 0) || (w.strb & ~lanes) !== 0 ||
-                ((aw.lock || aw.atop != 0 || wr_addr == Exit || wr_addr == MtimecmpAddr) && w.strb !== 8'hff))
+                ((aw.lock || aw.atop != 0 || wr_addr == Exit || wr_addr == MtimecmpAddr) && w.strb !== lanes))
                 $fatal(1, "invalid write lanes or last flag");
             success = reserved && !kill_reservation && reservation_addr == wr_addr &&
                       reservation_id == aw.id;
-            before_word = ram[wr_addr[15:3]];
+            before_word = ram[wr_addr[AddrMsb:3]];
             after_word = before_word;
             if (aw.atop != 0) begin
                 case (aw.atop)
                     {axi_pkg::ATOP_ATOMICLOAD, axi_pkg::ATOP_LITTLE_END, axi_pkg::ATOP_ADD}:
                         after_word = before_word + w.data;
-                    axi_pkg::ATOP_ATOMICSWAP: after_word = w.data;
+                    axi_pkg::ATOP_ATOMICSWAP: begin
+                        if (aw.size == 3) after_word = w.data;
+                        else if (wr_addr[2]) after_word[63:32] = w.data[63:32];
+                        else after_word[31:0] = w.data[31:0];
+                    end
                     default: $fatal(1, "unsupported ATOP %h", aw.atop);
                 endcase
                 rsp.r_valid <= 1;
@@ -141,7 +156,7 @@ always @(posedge clk) begin
             end
             if (aw.lock || reservation_addr[63:3] == wr_addr[63:3]) reserved <= 0;
             if (HasTimer && wr_addr == MtimecmpAddr) mtimecmp <= w.data;
-            else if (!io_write && wr_addr != Exit && (!aw.lock || success)) ram[wr_addr[15:3]] <= after_word;
+            else if (!io_write && wr_addr != Exit && (!aw.lock || success)) ram[wr_addr[AddrMsb:3]] <= after_word;
             buffered <= 0;
             if (w.last) begin
                 writing <= 0;
@@ -184,7 +199,7 @@ always @(posedge clk) if (rst_n) begin
     if (rsp.b_valid && req.b_ready) begin
         $display("AXI b %0d %h %h", cycle, rsp.b.id, rsp.b.resp);
         if (!io_write && aw.addr != Exit && aw.addr != MtimecmpAddr)
-            $display("AXI mem %0d %h %h", cycle, aw.addr, ram[aw.addr[15:3]]);
+            $display("AXI mem %0d %h %h", cycle, aw.addr, ram[aw.addr[AddrMsb:3]]);
     end
 end
 

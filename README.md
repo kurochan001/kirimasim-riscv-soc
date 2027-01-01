@@ -37,7 +37,7 @@ The goal is to boot **64-bit Linux on CVA6 RTL in [kirimasim](https://github.com
 
 - Follow the [Ibex run guide](docs/IBEX.md) and run `make regress` for M0–M3, then `make m4 m5 m6` for communication and fault injection.
 - Follow the [CVA6 run guide](docs/CVA6.md) and run `make m7a-1` for the first fetch and `make m7a-2` for the fixed RV64 test. Run `make m7a-3` for AXI bursts, byte enables and atomic operations. Run `make m7a-4` for privilege transitions and PMP. Separate trap entries use a [simulation workaround](docs/CVA6.md#trap-vector-selection). Run `make m7a-5` for Sv39 remapping and instruction, load and store page faults. Run `make m7a-6` for time reads, timer forwarding, PLIC and UART tests. Compare the two platforms with `make m7a-7`.
-- Run `make m7b-build` to create the [xv6 kernel and RAM disk](docs/XV6.md).
+- Run `make m7b-build` to create the [xv6 kernel and RAM disk](docs/XV6.md). Run `make m7b-banner` to check the first xv6 UART output in kirimasim.
 
 ## Run the repository checks
 
