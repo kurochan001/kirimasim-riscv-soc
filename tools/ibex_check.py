@@ -3,7 +3,7 @@
 
 CASES = {"bus": "PASS", "hello": "PASS", "nonzero": "FAIL", "spin": "TIMEOUT",
          "timer_bus": "PASS", "timer": "PASS", "task": "PASS",
-         "preempt": "PASS", "blocked": "TIMEOUT"}
+         "preempt": "PASS", "blocked": "TIMEOUT", "uart": "PASS", "uart_bus": "PASS"}
 IPC = {
     "queue": ["ipc_entry", "queue_wait", "ipc_peer", *["queue_written"] * 3, "queue_full",
               *["queue_read"] * 3, "timeout_start", "timeout_end"],
@@ -12,7 +12,51 @@ IPC = {
               "mutex_acquired", "mutex_restored", "mutex_complete"],
 }
 CASES.update(dict.fromkeys(IPC, "PASS"))
-TASKS = {"task", "preempt", "blocked", *IPC}
+TASKS = {"task", "preempt", "blocked", "uart", *IPC}
+
+
+def check_uart(log, symbols, retired, result):
+    """Correlate pin traffic with MMIO, interrupt delivery and receiver task PCs."""
+    errors = result["errors"]
+    rx = [(int(r[1]), int(r[2], 16)) for r in log if r[0] == "rx"]
+    tx = [(int(r[1]), int(r[2], 16)) for r in log if r[0] == "tx"]
+    irq = [(int(r[1]), int(r[2])) for r in log if r[0] == "external"]
+    over = [(int(r[1]), int(r[2])) for r in log if r[0] == "overrun"]
+    io = [(int(r[1]), int(r[2]), int(r[3], 16), int(r[4], 16))
+          for r in log if r[0] == "io" and int(r[5], 16) == 15]
+    writes = [(c, v) for c, wr, a, v in io if wr and a == 0x20020]
+    reads = [c for c, wr, a, _ in io if not wr and a == 0x20020]
+    enable = [(c, v) for c, wr, a, v in io if wr and a == 0x20028]
+    clear = [c for c, wr, a, v in io if wr and a == 0x20024 and v == 4]
+    traps = [(int(r[1]), int(r[2], 16)) for r in log if r[0] == "trap"]
+    ext = [c for c, cause in traps if cause == 43]
+    sequence = ["uart_wait", "external_vector", "uart_handler", "uart_awake", "uart_recovered",
+                "uart_wait_again", "external_vector", "uart_handler", "uart_awake_again"]
+    names = {symbols[name]: name for name in sequence}
+    trace = [(c, names[pc]) for c, pc, _ in retired if pc in names]
+    result.update(uart_rx=rx, uart_tx=tx, uart_irq=irq, uart_overrun=over,
+                  external_traps=ext, uart_events=trace)
+    if (bytes(v for _, v in rx) != b"P!#?" or bytes(v for _, v in tx) != b"OK\nA\n" or
+            [v for _, v in writes] != [v for _, v in tx] or
+            any(not a < b for (a, _), (b, _) in zip(writes, tx))):
+        errors.append("missing serial command, mismatched TX or unexpected data")
+        return
+    if ([name for _, name in trace] != sequence or len(ext) != 2 or
+            [v for _, v in irq] != [1, 0, 1, 0] or [v for _, v in over] != [1, 0] or
+            [v for _, v in enable] != [1, 0, 1] or len(clear) != 1 or len(reads) != 3 or
+            any(cause not in (11, 39, 43) for _, cause in traps)):
+        errors.append("unexpected task, interrupt or overrun sequence")
+        return
+    for i, offset in enumerate((0, 5)):
+        start, vector, handler, awake = [c for c, _ in trace[offset:offset + 4]]
+        command = rx[3 * i][0]
+        if not (enable[2*i][0] < start < command < irq[2*i][0] <= ext[i] < vector < handler
+                < reads[2*i] < irq[2*i+1][0] < awake < writes[3*i][0] and
+                any(start < c < command and cause == 11 for c, cause in traps)):
+            errors.append("receiver did not block and wake on the external interrupt")
+    if not (tx[2][0] < enable[1][0] <= rx[1][0] < rx[2][0] < over[0][0] <
+            reads[1] < clear[0] < over[1][0] < trace[4][0] < enable[2][0]):
+        errors.append("overrun or recovery out of order")
 
 
 def check_ipc(case, log, symbols, retired, result):
@@ -146,7 +190,7 @@ def evaluate(run, text):
         errors.append("host timeout")
     elif run["returncode"] != 0:
         errors.append("simulator failed")
-    if case in ("bus", "timer_bus"):
+    if case in ("bus", "timer_bus", "uart_bus"):
         if log != [[case, "PASS"]]:
             errors.append("missing bus test completion")
         if not errors:
@@ -175,6 +219,8 @@ def evaluate(run, text):
                 continue
             elif case in TASKS and tag in ("time", "irq", "trap", "mret", "masked", "count"):
                 continue
+            elif case == "uart" and tag in ("rx", "tx", "external", "overrun"):
+                continue
             elif tag not in ("fetch", "word"):
                 errors.append(f"unexpected event: {tag}")
         if [item for item in log if item[0] in ("fetch", "word")] != [
@@ -197,7 +243,9 @@ def evaluate(run, text):
             cycles = result["cycles"] = int(cycle)
             if not 0 < cycles <= run["cycle_limit"] or (retired and retired[-1][0] > cycles):
                 errors.append("invalid terminal cycle")
-            if case in IPC:
+            if case == "uart":
+                check_uart(log, symbols, retired, result)
+            elif case in IPC:
                 check_ipc(case, log, symbols, retired, result)
             elif case in TASKS:
                 check_tasks(case, log, symbols, retired, result)
@@ -224,7 +272,7 @@ def evaluate(run, text):
                                                for cycle, pc, _ in retired[-2:])):
                         errors.append("no recent progress in the spin loop")
         messages = {"hello": b"HELLO\n", "timer": b"TIMER_OK\n", "task": b"TASK_OK\n",
-                    "preempt": b"PREEMPT_OK\n"}
+                    "preempt": b"PREEMPT_OK\n", "uart": b".UART_OK\n"}
         if case in IPC:
             messages[case] = (case.upper() + "_OK\n").encode()
         if console != messages.get(case, b""):

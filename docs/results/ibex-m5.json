@@ -1,0 +1,195 @@
+{
+  "date": "2027-01-01",
+  "host": "macOS 27.3 arm64",
+  "reproduce": "make m5",
+  "rtl_manifest": "rtl/ibex/sources.toml",
+  "kernel_manifest": "firmware/ibex/freertos/sources.toml",
+  "runs": [
+    {
+      "command": "kirimasim --single-unit --top=uart_tb --state=4 --seed=0 --tier=vm --cache-dir=../cache ../../../sim/ibex/uart_tb.sv ../../../rtl/ibex/soc_bus.sv ../../../rtl/ibex/uart.sv +cycles=60000",
+      "configuration": "bus",
+      "cycle_limit": 60000,
+      "cycles": null,
+      "errors": [],
+      "events_sha256": "1ff251ab3a6864974ea1129b3f65f4f0513b3b040da297726663c089f23f87f4",
+      "expected": "PASS",
+      "firmware": null,
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "942a8c9bf2d890cd8a9ce5d16ff30cd4af34e1d5a3f92f4b6137b0fe479ad762",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "rtl/ibex/uart.sv": "dcb9ad46d41f7f3dbc155d33c01e9061b70d4e607d0e1fa4131fc79ead9c6e28",
+        "sim/ibex/uart_tb.sv": "9fbd8e34113be9f7ceadbbee5216e5aff57c0a2250b8be55f461398d9a5e5ac4"
+      },
+      "last_event": "uart_bus PASS",
+      "max_rss_bytes": 37421056,
+      "observed": "PASS",
+      "returncode": 0,
+      "rtl_revision": null,
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "uart_bus",
+      "verdict": "PASS",
+      "wall_seconds": 0.0323,
+      "console": "",
+      "initial_events": [
+        "SOC uart_bus PASS"
+      ]
+    },
+    {
+      "command": "kirimasim --single-unit --top=soc_tb --state=4 --seed=0 --tier=native --cache-dir=../cache ../../../sim/ibex/soc_tb.sv ../../../rtl/ibex/soc_bus.sv ../../../rtl/ibex/uart.sv [pinned RTL] +cycles=60000 +uart_test",
+      "configuration": "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
+      "cycle_limit": 60000,
+      "cycles": 22771,
+      "data_requests": 3822,
+      "errors": [],
+      "events_sha256": "2f980075cd7c3c3d1932645f47342940bd7b2cc1e71459ebc9f90b3e22b94739",
+      "exit_code": 0,
+      "expected": "PASS",
+      "external_traps": [
+        18760,
+        21686
+      ],
+      "firmware": {
+        "case": "uart",
+        "command": "riscv64-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -Os -mno-relax -msmall-data-limit=0 -ffreestanding -fno-builtin -nostdlib -T ../../../firmware/ibex/link.ld -ffunction-sections -fdata-sections -Wl,--gc-sections -I../../../firmware/ibex/freertos -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/include -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V -I../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions -DUART_TEST ../../../firmware/ibex/start.S ../../../firmware/ibex/freertos/vectors.S ../../../firmware/ibex/freertos/runtime.c ../../../firmware/ibex/freertos/uart.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/list.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/tasks.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/queue.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/port.c ../kernel/0218bddf1ed7eee464ebfa432f73781d2030312d/portable/GCC/RISC-V/portASM.S -o firmware.elf -lgcc",
+        "elf_sha256": "093e2bca30a3a9d23df2a439413a6d457e20e2059f7c8e12a570511bbffcd2c6",
+        "first_word": "00040117",
+        "image_sha256": "c07bda5ae42164182e41305174e5b4c962fa01d13d0d14be49d079fdaa913764",
+        "kernel_revision": "0218bddf1ed7eee464ebfa432f73781d2030312d",
+        "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+      },
+      "host_timeout": false,
+      "inputs": {
+        "rtl/ibex/soc_bus.sv": "942a8c9bf2d890cd8a9ce5d16ff30cd4af34e1d5a3f92f4b6137b0fe479ad762",
+        "rtl/ibex/sources.toml": "4defa62b9c5f963e6f800b1b0889088caf01276013cd4d51300970273b0fd50a",
+        "rtl/ibex/uart.sv": "dcb9ad46d41f7f3dbc155d33c01e9061b70d4e607d0e1fa4131fc79ead9c6e28",
+        "sim/ibex/soc_tb.sv": "34a9cea2c81bfcb973c0ce9365f1fd4698f40afe3aaffd4e65d6df7d0721d7d3",
+        "sim/ibex/uart_driver.svh": "f7423eb55cba789d92df26b91254f4e7452de2407f5d5a6ffa86348259be5ff3"
+      },
+      "instruction_requests": 21564,
+      "last_event": "exit 22771 00000000 21564 3822",
+      "last_retired_pc": "0x1002c8",
+      "max_rss_bytes": 61030400,
+      "observed": "PASS",
+      "returncode": 0,
+      "rtl_revision": "404977691e8496126a607dba4398b91b5a770326",
+      "seed": 0,
+      "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+      "test": "uart",
+      "uart_events": [
+        [
+          17877,
+          "uart_wait"
+        ],
+        [
+          18763,
+          "external_vector"
+        ],
+        [
+          18851,
+          "uart_handler"
+        ],
+        [
+          19352,
+          "uart_awake"
+        ],
+        [
+          20006,
+          "uart_recovered"
+        ],
+        [
+          20010,
+          "uart_wait_again"
+        ],
+        [
+          21689,
+          "external_vector"
+        ],
+        [
+          21777,
+          "uart_handler"
+        ],
+        [
+          22509,
+          "uart_awake_again"
+        ]
+      ],
+      "uart_irq": [
+        [
+          18759,
+          1
+        ],
+        [
+          18862,
+          0
+        ],
+        [
+          21685,
+          1
+        ],
+        [
+          21788,
+          0
+        ]
+      ],
+      "uart_overrun": [
+        [
+          19790,
+          1
+        ],
+        [
+          19999,
+          0
+        ]
+      ],
+      "uart_rx": [
+        [
+          18682,
+          80
+        ],
+        [
+          19632,
+          33
+        ],
+        [
+          19713,
+          35
+        ],
+        [
+          21608,
+          63
+        ]
+      ],
+      "uart_tx": [
+        [
+          19448,
+          79
+        ],
+        [
+          19534,
+          75
+        ],
+        [
+          19620,
+          10
+        ],
+        [
+          22605,
+          65
+        ],
+        [
+          22691,
+          10
+        ]
+      ],
+      "verdict": "PASS",
+      "wall_seconds": 0.8311,
+      "console": ".UART_OK\n",
+      "initial_events": [
+        "SOC fetch 00100080",
+        "SOC word 00040117"
+      ]
+    }
+  ]
+}

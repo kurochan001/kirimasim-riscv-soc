@@ -24,8 +24,8 @@ RTL = BUILD / "rtl" / SOURCES["revision"]
 BASE, ENTRY, SIZE = 0x100000, 0x100080, 256 * 1024
 FLAGS = {"hello": [], "nonzero": ["-DNONZERO"], "spin": ["-DSPIN"], "timer": []}
 SUITES = {"m0": ("bus", "hello", "nonzero", "spin"), "m1": ("timer_bus", "timer"),
-          "m2": ("task",), "m3": ("preempt", "blocked"), "m4": tuple(IPC)}
-UNITS = {"bus": "bus_tb", "timer_bus": "timer_tb"}
+          "m2": ("task",), "m3": ("preempt", "blocked"), "m4": tuple(IPC), "m5": ("uart_bus", "uart")}
+UNITS = {"bus": "bus_tb", "timer_bus": "timer_tb", "uart_bus": "uart_tb"}
 RTOS = FW / "freertos"
 KERNEL = tomllib.loads((RTOS / "sources.toml").read_text())
 KERNEL_DIR = BUILD / "kernel" / KERNEL["revision"]
@@ -40,6 +40,8 @@ def freertos(case, work):
     includes = [RTOS, KERNEL_DIR / "include", port,
                 port / "chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions"]
     app = "ipc.c" if case in IPC else "app.c"
+    if case == "uart":
+        app = "uart.c"
     files = [RTOS / name for name in ("vectors.S", "runtime.c", app)]
     files.extend(KERNEL_DIR / name for name in ("list.c", "tasks.c", "queue.c"))
     files.extend([port / "port.c", port / "portASM.S"])
@@ -49,6 +51,8 @@ def freertos(case, work):
         flags.append("-DPREEMPT")
     if case in IPC:
         flags.append("-DIPC_" + case.upper())
+    if case == "uart":
+        flags.append("-DUART_TEST")
     return flags, files
 
 
@@ -111,6 +115,8 @@ def build(case, cc):
     symbols = {name: int(address, 16) for address, _, name in (s.split() for s in lines)}
     if isa.endswith("zicsr") and (symbols["vectors"] != BASE or symbols["timer_vector"] != BASE + 28):
         raise ValueError("incorrect Ibex vector layout")
+    if case == "uart" and symbols["external_vector"] != BASE + 44:
+        raise ValueError("incorrect external vector")
     elf = work / "firmware.elf"
     image = work / "ram.hex"
     image.write_text(ram_image(elf.read_bytes(), symbols))
@@ -135,7 +141,7 @@ def run(case, args, rtl):
                      or firmware["source_sha256"] != hashes(ROOT / p for p in firmware["source_sha256"])):
         raise ValueError(f"{case}: stale firmware, rebuild it")
     top = UNITS.get(case, "soc_tb")
-    files = [SIM / (top + ".sv"), BUS]
+    files = [SIM / (top + ".sv"), BUS, BUS.with_name("uart.sv")]
     exe = shutil.which(args.sim)
     if not exe:
         raise ValueError("set KIRIMASIM to the kirimasim executable")
@@ -147,6 +153,10 @@ def run(case, args, rtl):
         cmd.append(f"+progress={firmware['symbols']['progress']:08x}")
     if case == "blocked":
         cmd.append("+mask_timer")
+    if case == "uart":
+        cmd.append("+uart_test")
+    if not unit:
+        files.append(SIM / "uart_driver.svh")
     record = {"test": case, "simulator": version(exe), "command": cmd,
               "configuration": "bus" if unit else "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
               "seed": args.seed, "cycle_limit": args.cycles, "firmware": firmware,

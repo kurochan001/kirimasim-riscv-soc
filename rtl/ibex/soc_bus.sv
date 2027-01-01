@@ -14,12 +14,27 @@ module soc_bus (
     output reg [31:0] exit_code,
     output wire putchar,
     output wire timer_irq,
+    input wire uart_rx,
+    output wire uart_tx, uart_irq,
     output reg [31:0] cycles
 );
     localparam [31:0] BASE = 32'h00100000, LIMIT = 32'h00140000;
     localparam [31:0] CONSOLE = 32'h20000, EXIT = 32'h20004;
     localparam [31:0] TIME_LO = 32'h20010, TIME_HI = 32'h20014;
     localparam [31:0] CMP_LO = 32'h20018, CMP_HI = 32'h2001c;
+    localparam [31:0] UART_DATA = 32'h20020, UART_STATUS = 32'h20024, UART_CONTROL = 32'h20028;
+    wire [7:0] uart_data;
+    wire [3:0] uart_status;
+    wire uart_enabled;
+    wire uart_access = d_req && d_gnt && d_be == 4'hf;
+    soc_uart uart (
+        .clk(clk), .rst_n(rst_n), .rx(uart_rx), .tx(uart_tx), .irq(uart_irq),
+        .read_data(uart_access && !d_we && d_addr == UART_DATA),
+        .write_data(uart_access && d_we && d_addr == UART_DATA),
+        .write_status(uart_access && d_we && d_addr == UART_STATUS),
+        .write_control(uart_access && d_we && d_addr == UART_CONTROL),
+        .wdata(d_wdata), .data(uart_data), .status(uart_status), .enabled(uart_enabled)
+    );
     reg [63:0] mtime, mtimecmp;
     assign timer_irq = mtime >= mtimecmp;
     wire set_time = d_req && d_gnt && d_we && d_be == 4'hf &&
@@ -64,6 +79,8 @@ module soc_bus (
                     end else d_rdata <= ram[d_addr[17:2]];
                 end else if (d_we) begin
                     case (d_addr)
+                        UART_DATA: d_err <= d_be != 4'hf || !uart_status[1];
+                        UART_STATUS, UART_CONTROL: d_err <= d_be != 4'hf;
                         CONSOLE: d_err <= !d_be[0];
                         TIME_LO, TIME_HI, CMP_LO, CMP_HI: begin
                             if (d_be != 4'hf) d_err <= 1;
@@ -84,6 +101,14 @@ module soc_bus (
                     endcase
                 end else begin
                     case (d_addr)
+                        UART_DATA, UART_STATUS, UART_CONTROL: begin
+                            d_err <= d_be != 4'hf || (d_addr == UART_DATA && !uart_status[0]);
+                            case (d_addr)
+                                UART_DATA: d_rdata <= {24'b0, uart_data};
+                                UART_STATUS: d_rdata <= {28'b0, uart_status};
+                                UART_CONTROL: d_rdata <= {31'b0, uart_enabled};
+                            endcase
+                        end
                         32'h20008: d_rdata <= cycles;
                         32'h2000c: d_rdata <= 1;
                         TIME_LO: d_rdata <= mtime[31:0];

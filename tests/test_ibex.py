@@ -183,3 +183,52 @@ class IpcChecks(unittest.TestCase):
         self.assertTrue(self.errors("queue", marks, switches, [108]))
         self.assertTrue(self.errors("queue", marks, switches, [100, 108]))
         self.assertTrue(self.errors("queue", marks[:4] + marks[5:], switches, [103, 108]))
+
+
+class UartChecks(unittest.TestCase):
+    def test_wakeup_and_recovery(self):
+        from ibex_check import check_uart
+        log = [line.split() for line in """io 1 1 00020028 1 f
+trap 3 0b
+rx 4 50
+external 5 1
+trap 6 2b
+io 9 0 00020020 0 f
+external 10 0
+io 12 1 00020020 4f f
+tx 13 4f
+io 14 1 00020020 4b f
+tx 15 4b
+io 16 1 00020020 0a f
+tx 17 0a
+io 18 1 00020028 0 f
+rx 19 21
+rx 20 23
+overrun 21 1
+io 22 0 00020020 0 f
+io 23 1 00020024 4 f
+overrun 24 0
+io 26 1 00020028 1 f
+trap 28 0b
+rx 29 3f
+external 30 1
+trap 31 2b
+io 34 0 00020020 0 f
+external 35 0
+io 37 1 00020020 41 f
+tx 38 41
+io 39 1 00020020 0a f
+tx 40 0a""".splitlines()]
+        names = ("uart_wait external_vector uart_handler uart_awake uart_recovered "
+                 "uart_wait_again external_vector uart_handler uart_awake_again").split()
+        symbols = {n: i for i, n in enumerate(names)}
+        pcs = [(c, symbols[n], 3) for c, n in zip((2, 7, 8, 11, 25, 27, 32, 33, 36), names)]
+
+        def errors(events):
+            result = {"errors": []}
+            check_uart(events, symbols, pcs, result)
+            return result["errors"]
+
+        self.assertFalse(errors(log))
+        for i in range(len(log)):
+            self.assertTrue(errors(log[:i] + log[i+1:]), log[i])

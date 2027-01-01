@@ -13,6 +13,8 @@ module soc_tb;
     wire [31:0] i_addr, d_addr, d_wdata, i_rdata, d_rdata, cycles, exit_code;
     wire [3:0] d_be;
     wire stopped, putchar, timer_irq;
+    reg uart_rx = 1;
+    wire uart_tx, uart_irq;
     reg mask_timer;
     reg [31:0] progress_addr;
     wire irq_to_core = timer_irq && !mask_timer;
@@ -29,7 +31,7 @@ module soc_tb;
         .data_req_o(d_req), .data_gnt_i(d_gnt), .data_rvalid_i(d_valid),
         .data_addr_o(d_addr), .data_rdata_i(d_rdata), .data_err_i(d_err),
         .data_we_o(d_we), .data_be_o(d_be), .data_wdata_o(d_wdata),
-        .irq_software_i(1'b0), .irq_timer_i(irq_to_core), .irq_external_i(1'b0),
+        .irq_software_i(1'b0), .irq_timer_i(irq_to_core), .irq_external_i(uart_irq),
         .irq_fast_i(15'b0), .irq_nm_i(1'b0), .debug_req_i(1'b0),
         .fetch_enable_i(1'b1), .alert_minor_o(), .alert_major_o(), .core_sleep_o()
     );
@@ -43,6 +45,8 @@ module soc_tb;
         repeat (4) @(negedge clk);
         rst_n = 1;
     end
+
+    `include "uart_driver.svh"
 
     // Sample the handshake independently of the RAM and MMIO implementation.
     reg prev_i = 0, prev_d = 0, prev_exit = 0;

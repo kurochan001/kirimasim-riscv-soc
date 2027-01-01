@@ -12,6 +12,7 @@ module timer_tb;
         .clk(clk), .rst_n(rst_n), .i_req(1'b0), .i_addr(32'b0),
         .d_req(d_req), .d_we(d_we), .d_addr(d_addr), .d_be(d_be), .d_wdata(d_wdata),
         .d_gnt(d_gnt), .d_valid(d_valid), .d_err(d_err), .d_rdata(d_rdata),
+        .uart_rx(1'b1), .uart_tx(), .uart_irq(),
         .timer_irq(timer_irq), .i_gnt(), .i_valid(), .i_err(), .i_rdata(),
         .exit_code(), .putchar(), .stopped(), .cycles()
     );

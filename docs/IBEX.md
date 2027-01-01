@@ -76,3 +76,15 @@ Run `make m4` or `python3 tools/ibex.py all --suite m4`. The [firmware](../firmw
 | `queue` | A three-slot queue accepted three distinct values and rejected a fourth send. The receiver checked FIFO order and the remaining count after each read, then timed out on an empty queue after two ticks. | 24,527 |
 | `semaphore` | The receiver blocked on an empty binary semaphore, woke when the sender signaled, checked the payload and failed to acquire it again. | 19,328 |
 | `mutex` | While the lower-priority task held the lock, the higher-priority task failed to acquire it immediately and blocked. The owner inherited priority 2 and returned to priority 1 after release. The tasks checked that ownership intervals were exclusive. | 23,784 |
+
+## M5 UART and external interrupts
+
+Run `make m5` or `python3 tools/ibex.py all --suite m5`. The [UART](../rtl/ibex/uart.sv) uses 8N1, least significant bit first, with eight clocks per bit. The [driver](../sim/ibex/uart_driver.svh) sends and decodes serial frames at the pins. The diagnostic character register stays at `0x20000`.
+
+| Full-word access | Meaning |
+| --- | --- |
+| `0x20020` | Read the pending byte or write the TX byte. Empty reads and busy writes return errors. |
+| `0x20024` | Bit 0 indicates an unread byte, bit 1 TX ready. Write ones to clear overrun (bit 2) or framing error (bit 3). |
+| `0x20028` | Bit 0 enables the RX interrupt. Reading the byte deasserts the interrupt. |
+
+[Both tests passed on 2027-01-01](results/ibex-m5.json). The bus test covers a short glitch, a missing stop bit, selective error clearing and invalid accesses. In the CPU test the [ISR](../firmware/ibex/freertos/uart.c) queued a byte, requested an immediate switch and woke a blocked task. It answered `P` with `OK` and a newline. With RX interrupts disabled, `!` and `#` arrived back to back. The receiver retained `!`, discarded `#` and cleared the overrun flag. After rearming, it answered `?` with `A` and a newline. External traps occurred at cycles 18,760 and 21,686. Exit code 0 arrived at 22,771. Native seed 0 and VM seed 73 produced identical CPU event logs.
