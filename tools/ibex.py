@@ -16,7 +16,7 @@ import time
 import tomllib
 from urllib.request import urlopen
 
-from ibex_check import CASES, evaluate
+from ibex_check import CASES, TASKS, evaluate
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build/ibex"
@@ -28,8 +28,12 @@ SOURCES = tomllib.loads(PIN.read_text())
 RTL = BUILD / "rtl" / SOURCES["revision"]
 BASE, ENTRY, SIZE = 0x100000, 0x100080, 256 * 1024
 FLAGS = {"hello": [], "nonzero": ["-DNONZERO"], "spin": ["-DSPIN"], "timer": []}
-SUITES = {"m0": ("bus", "hello", "nonzero", "spin"), "m1": ("timer_bus", "timer")}
+SUITES = {"m0": ("bus", "hello", "nonzero", "spin"), "m1": ("timer_bus", "timer"),
+          "m2": ("task",), "m3": ("preempt", "blocked")}
 UNITS = {"bus": "bus_tb", "timer_bus": "timer_tb"}
+RTOS = FW / "freertos"
+KERNEL = tomllib.loads((RTOS / "sources.toml").read_text())
+KERNEL_DIR = BUILD / "kernel" / KERNEL["revision"]
 
 
 def digest(path):
@@ -48,29 +52,49 @@ def relative(path, work):
     return os.path.relpath(path, work)
 
 
-def sources(download=False, local=None):
-    """Only the 37 pinned Verilog files enter the build, even from a local cache."""
+def pinned_files(manifest, key, folder, download=False, local=None):
+    """Only pinned files enter the build, even from a local cache."""
     if download:
-        RTL.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
 
     def resolve(item):
-        target = RTL / item["path"]
+        target = folder / item["path"]
         if download and not target.exists():
             if local:
-                content = (local / target.name).read_bytes()
+                content = (local / item["path"]).read_bytes()
             else:
-                url = "https://raw.githubusercontent.com/{repository}/{revision}/{prefix}/".format(**SOURCES)
-                with urlopen(url + target.name, timeout=45) as reply:
+                url = "https://raw.githubusercontent.com/{repository}/{revision}/".format(**manifest)
+                path = Path(manifest.get("prefix", "")) / item["path"]
+                with urlopen(url + path.as_posix(), timeout=45) as reply:
                     content = reply.read()
             if sha256(content).hexdigest() != item["sha256"]:
                 raise ValueError(f"source checksum mismatch: {target.name}")
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
         if digest(target) != item["sha256"]:
-            raise ValueError(f"cached RTL modified: {target}")
+            raise ValueError(f"cached source modified: {target}")
         return target
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        return list(pool.map(resolve, SOURCES["rtl"]))
+        return list(pool.map(resolve, manifest[key]))
+
+
+def sources(download=False, local=None):
+    return pinned_files(SOURCES, "rtl", RTL, download, local)
+
+
+def freertos(case, work):
+    port = KERNEL_DIR / "portable/GCC/RISC-V"
+    includes = [RTOS, KERNEL_DIR / "include", port,
+                port / "chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions"]
+    files = [RTOS / name for name in ("vectors.S", "runtime.c", "app.c")]
+    files.extend(KERNEL_DIR / name for name in ("list.c", "tasks.c", "queue.c"))
+    files.extend([port / "port.c", port / "portASM.S"])
+    flags = ["-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections"]
+    flags.extend("-I" + relative(p, work) for p in includes)
+    if case in ("preempt", "blocked"):
+        flags.append("-DPREEMPT")
+    return flags, files
 
 
 def ram_image(elf, symbols):
@@ -110,25 +134,34 @@ def ram_image(elf, symbols):
 def build(case, cc):
     work = BUILD / case
     work.mkdir(parents=True, exist_ok=True)
-    extra = ["vectors.S", "m1.c"] if case == "timer" else ["m0.c"]
-    inputs = [FW / name for name in ("link.ld", "start.S", *extra)]
+    inputs = [FW / "link.ld", FW / "start.S"]
+    if case in TASKS:
+        opts, extra = freertos(case, work)
+        inputs.extend(extra)
+    else:
+        opts = FLAGS[case]
+        inputs.extend([FW / "vectors.S", FW / "m1.c"] if case == "timer" else [FW / "m0.c"])
     linker, *files = [relative(x, work) for x in inputs]
-    isa = "rv32i_zicsr" if case == "timer" else "rv32i"
+    isa = "rv32i_zicsr" if case == "timer" or case in TASKS else "rv32i"
     cmd = [cc, f"-march={isa}", "-mabi=ilp32", "-Os", "-mno-relax", "-msmall-data-limit=0",
            "-ffreestanding", "-fno-builtin", "-nostdlib", "-T", linker,
-           *FLAGS[case], *files, "-o", "firmware.elf"]
+           *opts, *files, "-o", "firmware.elf"]
+    if case in TASKS:
+        cmd.append("-lgcc")
+        inputs.extend([RTOS / "sources.toml", *sorted(RTOS.glob("*.h"))])
     subprocess.run(cmd, cwd=work, check=True)
     nm = subprocess.check_output([cc, "-print-prog-name=nm"], text=True).strip()
     lines = subprocess.check_output([nm, "--defined-only", "firmware.elf"], cwd=work,
                                     text=True).splitlines()
     symbols = {name: int(address, 16) for address, _, name in (s.split() for s in lines)}
-    if case == "timer" and (symbols["vectors"] != BASE or symbols["timer_vector"] != BASE + 28):
+    if isa.endswith("zicsr") and (symbols["vectors"] != BASE or symbols["timer_vector"] != BASE + 28):
         raise ValueError("incorrect Ibex vector layout")
     elf = work / "firmware.elf"
     image = work / "ram.hex"
     image.write_text(ram_image(elf.read_bytes(), symbols))
     save(work / "build.json", {
         "case": case, "command": cmd, "toolchain": version(cc),
+        "kernel_revision": KERNEL["revision"] if case in TASKS else None,
         "source_sha256": hashes(inputs), "elf_sha256": digest(elf),
         "image_sha256": digest(image), "symbols": symbols,
         "first_word": image.read_text().splitlines()[32],
@@ -185,6 +218,10 @@ def run(case, args, rtl):
     cmd = [exe, "--single-unit", f"--top={top}", "--state=4", f"--seed={args.seed}",
            "--tier=vm" if unit else f"--tier={args.tier}", "--cache-dir=../cache",
            *[relative(p, work) for p in files + ([] if unit else rtl)], f"+cycles={args.cycles}"]
+    if case in ("preempt", "blocked"):
+        cmd.append(f"+progress={firmware['symbols']['progress']:08x}")
+    if case == "blocked":
+        cmd.append("+mask_timer")
     record = {"test": case, "simulator": version(exe), "command": cmd,
               "configuration": "bus" if unit else "Ibex RV32, RV32M=0, WritebackStage=0, hart 0",
               "seed": args.seed, "cycle_limit": args.cycles, "firmware": firmware,
@@ -231,12 +268,16 @@ def main():
     parser.add_argument("--sim", default=os.getenv("KIRIMASIM", "kirimasim"))
     parser.add_argument("--tier", choices=("vm", "native"), default="native")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--cycles", type=int, default=2048)
+    parser.add_argument("--cycles", type=int)
     parser.add_argument("--wall-limit", type=int, default=180)
     args = parser.parse_args()
+    cases = [args.case] if args.case else SUITES[args.suite]
+    if args.cycles is None:
+        args.cycles = 60000 if TASKS.intersection(cases) else 2048
     if not 0 < args.cycles < 2**32 or args.wall_limit <= 0:
         parser.error("invalid cycle or wall limit")
-    cases = [args.case] if args.case else SUITES[args.suite]
+    if args.action != "check" and TASKS.intersection(cases):
+        pinned_files(KERNEL, "files", KERNEL_DIR, args.action in ("all", "fetch"))
     if args.action == "fetch" or (args.action in ("all", "run") and any(c not in UNITS for c in cases)):
         rtl = sources(args.action != "run", args.source)
         print(f"verified {len(rtl)} files at {SOURCES['revision']}")
@@ -250,7 +291,11 @@ def main():
         for case in cases:
             run(case, args, rtl)
     if args.action in ("check", "all"):
-        return int(not all([check(case) for case in cases]))
+        verdicts = [check(case) for case in cases]
+        if "preempt" in cases and "blocked" in cases:
+            if digest(BUILD / "preempt/ram.hex") != digest(BUILD / "blocked/ram.hex"):
+                raise ValueError("M3 must run the same image with and without timer masking")
+        return int(not all(verdicts))
     return 0
 
 

@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+repository = "FreeRTOS/FreeRTOS-Kernel"
+revision = "0218bddf1ed7eee464ebfa432f73781d2030312d"
+license = "MIT"
+
+[[files]]
+path = "LICENSE.md"
+sha256 = "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+
+[[files]]
+path = "tasks.c"
+sha256 = "5857eefb3962e10e9a52db9c376f48ff5e0fa535540eea988e837c04e702bdd5"
+
+[[files]]
+path = "list.c"
+sha256 = "64caad7ba4aa239bdcd32b7578cc7feb4975f94608610d7a02fa638ce31eef70"
+
+[[files]]
+path = "queue.c"
+sha256 = "e336808a18a05b3d52aae8df62e0e1b30660238127c5fa284c89781dea772e9f"
+
+[[files]]
+path = "include/FreeRTOS.h"
+sha256 = "63c896ca6bc687092ce19ff863a370b85e3f07b7ff6463161348f8434953b96f"
+
+[[files]]
+path = "include/deprecated_definitions.h"
+sha256 = "449466948eab32ac1e42b001b93d5710bf6d837668150a5adf394ba4b38c3dc1"
+
+[[files]]
+path = "include/list.h"
+sha256 = "e39b1aa2909c4a326bec5fe59791696d2b7c91c8a1c9349a909744f94c7a8c58"
+
+[[files]]
+path = "include/portable.h"
+sha256 = "4c3cb09def505aaead06e07aa3e5be5be8e155fc79554f19a1e0d36c31b5c3e7"
+
+[[files]]
+path = "include/projdefs.h"
+sha256 = "87e8328c5d844abde3593291b36a2c235b2ae6e41402c0314fb54f933d32c4b9"
+
+[[files]]
+path = "include/task.h"
+sha256 = "7a3b7d108a06d017895fd913f243e807f0514e8c48e37f04469e5287497c9ba5"
+
+[[files]]
+path = "include/queue.h"
+sha256 = "c3a73b048fc71a3649636601ac07787ee9f1f5da4325056dc8c91c78c352459e"
+
+[[files]]
+path = "include/semphr.h"
+sha256 = "700aba49c5f021656429adbc8f22868d21b27f63c71f9386d058ab790e9938f5"
+
+[[files]]
+path = "include/timers.h"
+sha256 = "65efef940b85df1d2ca5d0dd25f46804ae6a5a5afbe41a37534a83c5deaf2da7"
+
+[[files]]
+path = "include/stack_macros.h"
+sha256 = "3a70ad78bb8a833a273f369e24d15376129a77a11dac71d3ddaf229983e26fdf"
+
+[[files]]
+path = "include/mpu_wrappers.h"
+sha256 = "796173bd79af0261425f5d82311091e8a00117f51caaa9ca1141829d93d3f296"
+
+[[files]]
+path = "portable/GCC/RISC-V/port.c"
+sha256 = "6b7663baf6eeb80c91250a0940cea569ea6c043055f741722fd62ec2e143fc48"
+
+[[files]]
+path = "portable/GCC/RISC-V/portASM.S"
+sha256 = "eb49e3be1c0a17d310719e8b95c23ac684f8456993c911ceb2c9601f3f358aeb"
+
+[[files]]
+path = "portable/GCC/RISC-V/portContext.h"
+sha256 = "de32422ec392024271c93ee29bc134f7d9254c75c25292ce3ac8a167014ebc31"
+
+[[files]]
+path = "portable/GCC/RISC-V/portmacro.h"
+sha256 = "2e59cf416f789dbb7bab6aec3929e85b8719b2acfe883edb120b2f9f3a4d3a81"
+
+[[files]]
+path = "portable/GCC/RISC-V/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions/freertos_risc_v_chip_specific_extensions.h"
+sha256 = "7ae32ede080c4b6d4b13057bd40edb457daa08677e37fd5be8d8df4978534698"

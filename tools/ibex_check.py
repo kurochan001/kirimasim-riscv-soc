@@ -2,14 +2,66 @@
 """Evaluate Ibex observations without invoking a simulator or compiler."""
 
 CASES = {"bus": "PASS", "hello": "PASS", "nonzero": "FAIL", "spin": "TIMEOUT",
-         "timer_bus": "PASS", "timer": "PASS"}
+         "timer_bus": "PASS", "timer": "PASS", "task": "PASS",
+         "preempt": "PASS", "blocked": "TIMEOUT"}
+TASKS = {"task", "preempt", "blocked"}
+
+
+def check_tasks(case, log, symbols, retired, result):
+    errors = result["errors"]
+
+    def marks(name):
+        return [cycle for cycle, pc, _ in retired if pc == symbols[name]]
+
+    entry, waits, resumes = marks("task_entry"), marks("wait_begin"), marks("resumed")
+    interrupts = [(int(r[1]), int(r[2], 16)) for r in log if r[0] == "trap"]
+    ticks = [c for c, cause in interrupts if cause == 39]
+    writes = [(int(r[1]), int(r[2], 16)) for r in log if r[0] == "count"]
+    count = [(c, n) for c, n in writes if n]  # Ignore the startup BSS clear.
+    masked = [r for r in log if r[0] == "masked"]
+    due = [int(r[1]) for r in log if r[0] == "irq" and r[2] == "1"]
+    repetitions = 3 if case == "preempt" else 1
+    result.update(wait_cycles=waits, resume_cycles=resumes, timer_traps=ticks,
+                  worker_last_count=count[-1][1] if count else 0)
+    if len(entry) != 1 or len(waits) != repetitions or entry[0] >= waits[0]:
+        errors.append("missing task entry or wait")
+        return
+    if case != "task":
+        worker = marks("worker_entry")
+        if len(worker) != 1 or not count or not waits[0] < worker[0] < count[0][0]:
+            errors.append("worker did not start after A blocked")
+            return
+    if case == "blocked":
+        end = result["cycles"]
+        recent = [(c, v) for c, v in count if end - 128 <= c <= end]
+        progress = len(recent) >= 2 and recent[0][0] < recent[-1][0] and recent[0][1] < recent[-1][1]
+        pending = len(due) == 1 and waits[0] < due[0] < end and masked == [["masked", str(due[0]), "0"]]
+        blocked = (len(interrupts) == 1 and interrupts[0][1] == 11 and
+                   waits[0] < interrupts[0][0] < worker[0] and not resumes)
+        result.update(task_a_blocked=blocked, timer_due=pending, task_b_progress=progress,
+                      task_a_resumed=bool(resumes))
+        if not (pending and blocked and progress):
+            errors.append("missing blocked timer, waiting A or continuing B progress")
+        return
+    if masked or len(resumes) != repetitions or any(cause not in (11, 39) for _, cause in interrupts):
+        errors.append("unexpected interrupt or missing task resume")
+        return
+    for i, (begin, end) in enumerate(zip(waits, resumes)):
+        if i and begin <= resumes[i-1]:
+            errors.append("overlapping task waits")
+        causes = [cause for c, cause in interrupts if begin < c < end]
+        if causes != [11, 39, 39]:
+            errors.append("expected delay ecall followed by two timer interrupts")
+        if case == "preempt":
+            window = [v for c, v in count if begin < c < end]
+            if len(window) < 2 or window[0] >= window[-1]:
+                errors.append("B did not progress during A's delay")
 
 
 def check_timer(log, symbols, retired, result):
     """Check the order of observed traps, vector entries, IRQ edges and returns."""
     errors = result["errors"]
-    traps = [(int(c), int(cause, 16)) for tag, c, cause in
-             (row for row in log if row[0] == "trap")]
+    traps = [(int(row[1]), int(row[2], 16)) for row in log if row[0] == "trap"]
     returns = [int(row[1]) for row in log if row[0] == "mret"]
     edges = [(int(row[1]), int(row[2]), int(row[3], 16), int(row[4], 16))
              for row in log if row[0] == "irq"]
@@ -83,6 +135,8 @@ def evaluate(run, text):
                 terminal.append([tag, *args])
             elif case == "timer" and tag in ("time", "irq", "trap", "mret"):
                 continue
+            elif case in TASKS and tag in ("time", "irq", "trap", "mret", "masked", "count"):
+                continue
             elif tag not in ("fetch", "word"):
                 errors.append(f"unexpected event: {tag}")
         if [item for item in log if item[0] in ("fetch", "word")] != [
@@ -92,7 +146,7 @@ def evaluate(run, text):
             errors.append("reset retirement or privilege mode")
         if any(b[0] <= a[0] for a, b in zip(retired, retired[1:])):
             errors.append("invalid retirement order")
-        if case != "timer":
+        if case in ("hello", "nonzero", "spin"):
             result["ram_ok"] = any(pc == symbols["ram_ok"] for _, pc, _ in retired)
             if not result["ram_ok"]:
                 errors.append("RAM self-test did not complete")
@@ -105,13 +159,15 @@ def evaluate(run, text):
             cycles = result["cycles"] = int(cycle)
             if not 0 < cycles <= run["cycle_limit"] or (retired and retired[-1][0] > cycles):
                 errors.append("invalid terminal cycle")
+            if case in TASKS:
+                check_tasks(case, log, symbols, retired, result)
             if tag == "exit":
                 code, i_count, d_count = tail
                 code = int(code, 16)
                 result.update(exit_code=code, instruction_requests=int(i_count), data_requests=int(d_count))
                 if min(int(i_count), int(d_count)) < 1 or exits != [(cycles - 1, code, "1", 15)]:
                     errors.append("missing exit store or response")
-                if code != {"hello": 0, "nonzero": 7, "timer": 0}.get(case):
+                if expected == "TIMEOUT" or code != (7 if case == "nonzero" else 0):
                     errors.append("unexpected exit code")
                 if case == "timer":
                     check_timer(log, symbols, retired, result)
@@ -122,11 +178,13 @@ def evaluate(run, text):
                     result["observed"] = "TIMEOUT"
                 if tail or exits or cycles != run["cycle_limit"]:
                     errors.append("wrong cycle limit or exit in progress")
-                spin = symbols.get("spin")
-                if (len(retired) < 2 or any(pc != spin or cycle < cycles - 16 or cycle > cycles
-                                           for cycle, pc, _ in retired[-2:])):
-                    errors.append("no recent progress in the spin loop")
-        if console != {"hello": b"HELLO\n", "timer": b"TIMER_OK\n"}.get(case, b""):
+                result["cycle_limit_reached"] = cycles == run["cycle_limit"]
+                if case == "spin":
+                    if (len(retired) < 2 or any(pc != symbols["spin"] or cycle < cycles - 16
+                                               for cycle, pc, _ in retired[-2:])):
+                        errors.append("no recent progress in the spin loop")
+        if console != {"hello": b"HELLO\n", "timer": b"TIMER_OK\n", "task": b"TASK_OK\n",
+                       "preempt": b"PREEMPT_OK\n"}.get(case, b""):
             errors.append("console mismatch")
     except (IndexError, ValueError, KeyError) as exc:
         errors.append(f"malformed trace: {exc}")

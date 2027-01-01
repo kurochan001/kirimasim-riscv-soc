@@ -13,6 +13,9 @@ module soc_tb;
     wire [31:0] i_addr, d_addr, d_wdata, i_rdata, d_rdata, cycles, exit_code;
     wire [3:0] d_be;
     wire stopped, putchar, timer_irq;
+    reg mask_timer;
+    reg [31:0] progress_addr;
+    wire irq_to_core = timer_irq && !mask_timer;
     soc_bus bus (.*);
 
     ibex_core #(
@@ -26,13 +29,15 @@ module soc_tb;
         .data_req_o(d_req), .data_gnt_i(d_gnt), .data_rvalid_i(d_valid),
         .data_addr_o(d_addr), .data_rdata_i(d_rdata), .data_err_i(d_err),
         .data_we_o(d_we), .data_be_o(d_be), .data_wdata_o(d_wdata),
-        .irq_software_i(1'b0), .irq_timer_i(timer_irq), .irq_external_i(1'b0),
+        .irq_software_i(1'b0), .irq_timer_i(irq_to_core), .irq_external_i(1'b0),
         .irq_fast_i(15'b0), .irq_nm_i(1'b0), .debug_req_i(1'b0),
         .fetch_enable_i(1'b1), .alert_minor_o(), .alert_major_o(), .core_sleep_o()
     );
 
     reg [31:0] limit;
     initial begin
+        mask_timer = $test$plusargs("mask_timer");
+        if (!$value$plusargs("progress=%h", progress_addr)) progress_addr = 32'hffffffff;
         if (!$value$plusargs("cycles=%d", limit)) limit = 2048;
         $readmemh("ram.hex", bus.ram);
         repeat (4) @(negedge clk);
@@ -68,9 +73,13 @@ module soc_tb;
             if (i_valid && i_count == 1) $display("SOC word %h", i_rdata);
             if (d_req && d_gnt) begin
                 d_count <= d_count + 1;
+                if (d_we && d_addr == progress_addr)
+                    $display("SOC count %0d %h", cycles, d_wdata);
                 if (d_addr < 32'h00100000)
                     $display("SOC io %0d %b %h %h %h", cycles, d_we, d_addr, d_wdata, d_be);
             end
+            if (mask_timer && timer_irq && !prev_irq)
+                $display("SOC masked %0d %b", cycles, irq_to_core);
             if (putchar) $display("SOC char %h", d_wdata[7:0]);
             // With WritebackStage disabled, pc_wb is tied low. Count only retired ID PCs.
             if (core.perf_instr_ret_wb)

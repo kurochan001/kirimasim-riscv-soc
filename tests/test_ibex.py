@@ -121,3 +121,32 @@ class IbexChecks(unittest.TestCase):
             with self.subTest(original=original):
                 self.assertEqual(self.verdict("timer", log.replace(original, changed),
                                               firmware=fw), "FAIL")
+
+    def test_masked_worker_requires_recent_progress_and_pending_irq(self):
+        fw = {"first_word": "00040117",
+              "symbols": {"task_entry": 0x100100, "wait_begin": 0x100104,
+                          "worker_entry": 0x100108, "resumed": 0x10010c}}
+        log = self.start + ("SOC retire 40 00100104 3\nSOC trap 50 0b\nSOC retire 60 00100108 3\n"
+                            "SOC count 65 00000001\nSOC irq 100 1 64 64\nSOC masked 100 0\n"
+                            "SOC count 490 00000020\nSOC count 499 00000021\nSOC limit 500\n")
+
+        def blocked(events):
+            return self.verdict("blocked", events, firmware=fw, cycle_limit=500)
+
+        self.assertEqual(blocked(log), "PASS")
+        for old, new in (("00100108", "0010010c"), ("masked 100 0", "masked 100 1"),
+                         ("count 490", "count 101"), ("00000021", "00000020"),
+                         ("trap 50 0b", "trap 50 27"), ("limit 500", "limit 499")):
+            with self.subTest(old=old):
+                self.assertEqual(blocked(log.replace(old, new)), "FAIL")
+
+    def test_two_ticks_before_resume(self):
+        fw = {"first_word": "00040117",
+              "symbols": {"task_entry": 0x100100, "wait_begin": 0x100104, "resumed": 0x10010c}}
+        log = self.start + ("SOC retire 40 00100104 3\nSOC trap 41 0b\nSOC trap 44 27\n"
+                            "SOC trap 50 27\nSOC retire 55 0010010c 3\n")
+        log += "".join(f"SOC char {b:02x}\n" for b in b"TASK_OK\n")
+        log += "SOC io 59 1 00020004 00000000 f\nSOC exit 60 00000000 39 7\n"
+        self.assertEqual(self.verdict("task", log, firmware=fw), "PASS")
+        self.assertEqual(self.verdict("task", log.replace("trap 50", "trap 56"), firmware=fw),
+                         "FAIL")

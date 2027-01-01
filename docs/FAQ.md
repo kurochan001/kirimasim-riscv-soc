@@ -6,7 +6,7 @@
 
 ### Can I boot an OS from this repository today?
 
-OS boots remain unverified. [Run M0](IBEX.md) to exercise the Ibex CPU. A passing repository check does not establish that a CPU ran any instructions. The first [Ibex test](PLAN.md#ibex) runs a small program directly from RAM. FreeRTOS, xv6 and Linux each have separate acceptance tests in the plan.
+Yes. [Run `make m2 m3`](IBEX.md) to start FreeRTOS on Ibex and exercise timer preemption. xv6 and Linux boots remain unverified. A passing repository check does not establish that a CPU ran any instructions. The first [Ibex test](PLAN.md#ibex) runs a small program directly from RAM. FreeRTOS, xv6 and Linux each have separate acceptance tests in the plan.
 
 ### What will kirimasim actually simulate?
 

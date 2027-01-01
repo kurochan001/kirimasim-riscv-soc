@@ -48,3 +48,19 @@ CPU の 3 試験はいずれも最初のフェッチが `0x00100080`、応答が
 - `timer` は先頭 128 バイトにベクタを置き、`ecall` の次の命令への復帰を確認します。`mtime` の下位を `0xfffffffb` に設定し、上位・下位・上位の読み出し中に桁が上がると再試行します。割り込みのマスク中に最初の期限を迎え、解除してから 3 回のタイマ割り込みを処理し、1～150 の総和が 11325 であることを検査します。
 
 [2027-01-01 の M1 記録](results/ibex-m1.json)では、M0 と同じツール、4 値、seed 0 で両試験が合格しました。タイマ要求は 183 サイクル目、マスク解除は 237、タイマ割り込みの受理は 240、403、566、最後の `mret` は 626 です。`TIMER_OK` と改行を出力し、1270 で終了コード 0 を確認しました。CPU 試験は VM の seed 73 でも native の seed 0 とイベントログが一致しました。判定は事象の順序を使い、これらのサイクル数は固定しません。
+
+## M2・M3 の FreeRTOS 試験
+
+`make m2 m3` を実行します。Python では `python3 tools/ibex.py all --suite m2` を実行し、続けて `--suite m3` でも実行します。短い回帰試験 `make regress` は M0～M3 の全 9 試験を実行します。リポジトリ検査の `make ci` はオフラインで利用できます。
+
+初回は [FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/0218bddf1ed7eee464ebfa432f73781d2030312d) の MIT ライセンスと無改変のソースを [固定リスト](../firmware/ibex/freertos/sources.toml)に従って取得します。`build/ibex/kernel/<revision>/LICENSE.md` に利用条件を保存します。[設定](../firmware/ibex/freertos/FreeRTOSConfig.h)は M モードの単一 hart、RV32I + Zicsr、ILP32、静的割り当て、ISR スタック 256 ワードです。タイマを 1 MHz、tick を 500 Hz とし、2,000 サイクルごとに期限が来ます。
+
+[2027-01-01 の記録](results/ibex-m2-m3.json)は M0 と同じツール、native、4 値、seed 0 です。
+
+| 試験 | 観測と判定 |
+| --- | --- |
+| M2 `task` | 最初のタスクが `vTaskDelay(2)` 後に tick の進行を確認。`TASK_OK` と改行を出力し、19,282 サイクルで正常終了 |
+| M3 `preempt` | 優先度 2 の A が 2 tick ずつ待機。優先度 1 の B は自発的に CPU を返さず、カウンタを更新。A は 21,680、25,679、29,679 サイクル目に再開し、毎回保存値と B の進捗を確認。`PREEMPT_OK` と改行を出力し、29,793 で正常終了 |
+| M3 `blocked` | 同一の RAM イメージでタイマ割り込み線を遮断。19,298 で要求が発生し、A は再開せず、B のカウンタは 6,009 まで進行。60,000 で予定どおり打ち切り |
+
+M3 は 2 つのイメージの SHA-256 を照合します。負例は A の待機、要求の発生、制限直前の B の進捗をすべて必要とします。ホスト側の時間切れは不合格です。

@@ -8,7 +8,7 @@
 [![AI 方針の検査](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-riscv-soc/actions/workflows/ai-policy.yml?query=branch%3Amain)
 [![Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
-[![Ibex M0 / M1 確認済み](https://img.shields.io/badge/Ibex-M0%20%2B%20M1%20verified-276749)](docs/PLAN.ja.md)
+[![Ibex M0–M3 確認済み](https://img.shields.io/badge/Ibex-M0--M3%20verified-276749)](docs/PLAN.ja.md)
 [![対象シミュレータ kirimasim](https://img.shields.io/badge/simulator-kirimasim-1f497d)](https://github.com/kurochan001/kirimasim)
 [![Ibex RV32 の目標は FreeRTOS](https://img.shields.io/badge/Ibex%20RV32%20target-FreeRTOS-276749)](docs/PLAN.ja.md#freertos)
 [![CVA6 RV64 の目標は xv6 と Linux](https://img.shields.io/badge/CVA6%20RV64%20targets-xv6%20%2B%20Linux-1f497d)](docs/PLAN.ja.md#linux)
@@ -33,7 +33,7 @@
 
 最終目標は、[kirimasim](https://github.com/kurochan001/kirimasim) で **CVA6 の RTL を動かし、64bit Linux を起動して UART 経由でコマンドを実行すること**です。まず小規模な Ibex で、タイマ割り込みによって FreeRTOS の実行タスクが切り替わることを確認します。
 
-**Ibex M0 / M1 を kirimasim で確認しました。** [実行手順と記録](docs/IBEX.ja.md)に沿って `make m0` を実行すると、バス単体、`HELLO`、非ゼロ終了、無限ループを検証できます。`make m1` は例外復帰とタイマ割り込みを検証します。OS の起動は未確認です。
+**Ibex M0–M3 を kirimasim で確認しました。** [実行手順と記録](docs/IBEX.ja.md)に沿って `make m0` を実行すると、バス単体、`HELLO`、非ゼロ終了、無限ループを検証できます。`make m1` は例外復帰とタイマ割り込みを検証します。`make m2 m3` で FreeRTOS の起動とプリエンプション、タイマ割り込み線を遮断した負例を検証します。`make regress` で全9試験を実行できます。xv6 と Linux の起動は未確認です。
 
 ## 手元で実行できる検査
 

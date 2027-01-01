@@ -48,3 +48,19 @@ Run `make m1` or `python3 tools/ibex.py all --suite m1` in the same environment.
 - `timer` places the vectors in the first 128 bytes and checks return to the instruction following `ecall`. It sets the low word of `mtime` to `0xfffffffb` and retries a high-low-high read across rollover. The first deadline arrives while interrupts are masked. After enabling delivery, the firmware services three timer interrupts and verifies that the sum of 1 through 150 is 11325.
 
 [Both tests passed on 2027-01-01](results/ibex-m1.json) using the M0 tools, four-state simulation and seed 0. The timer asserted at cycle 183, interrupts were unmasked at 237 and the core accepted timer interrupts at 240, 403 and 566. The final `mret` occurred at 626. The firmware printed `TIMER_OK` and a newline, then exited with code 0 at 1270. A second CPU run with VM seed 73 produced the same event log as native seed 0. The checker tests the event order and allows cycle counts to vary.
+
+## M2 and M3 on FreeRTOS
+
+Run `make m2 m3`. In Python, run `python3 tools/ibex.py all --suite m2` and repeat with `--suite m3`. The short regression `make regress` runs all nine M0–M3 tests. The repository checks in `make ci` work offline.
+
+The first run downloads the MIT license and unmodified [FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/0218bddf1ed7eee464ebfa432f73781d2030312d) sources according to the [lock file](../firmware/ibex/freertos/sources.toml). See `build/ibex/kernel/<revision>/LICENSE.md` for terms. The [configuration](../firmware/ibex/freertos/FreeRTOSConfig.h) uses one M-mode hart, RV32I + Zicsr, ILP32, static allocation and a 256-word ISR stack. A 1 MHz timer and 500 Hz tick put deadlines 2,000 cycles apart.
+
+[Results on 2027-01-01](results/ibex-m2-m3.json) used the M0 tools, native tier, four states and seed 0.
+
+| Test | Observations and verdict |
+| --- | --- |
+| M2 `task` | The first task checked tick progress after `vTaskDelay(2)`, printed `TASK_OK` and a newline and exited successfully at cycle 19,282. |
+| M3 `preempt` | A at priority 2 waited two ticks at a time. B at priority 1 incremented its counter without yielding. A resumed at cycles 21,680, 25,679 and 29,679 and checked its saved value and B’s progress each time. It printed `PREEMPT_OK` and a newline and exited successfully at 29,793. |
+| M3 `blocked` | With the same RAM image and timer delivery blocked, the timer asserted at 19,298. A never resumed. B’s counter reached 6,009 before the expected cycle limit of 60,000. |
+
+M3 compares the two RAM image hashes. The negative test requires A to block, the timer to assert and B to keep making progress near the limit. A host timeout fails the test.
