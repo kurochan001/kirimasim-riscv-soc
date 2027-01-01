@@ -1,0 +1,18 @@
+# xv6 on CVA6
+
+[日本語](XV6.ja.md) · [Plan](PLAN.md#cva6) · [Platform](CVA6.md)
+
+## Image build
+
+Run `make m7b-build` with Python 3.12, Git, GNU Make, Perl, a host C compiler named `gcc` and a RISC-V ELF GCC toolchain with RV64GC support. Set `PYTHON` and `RISCV_CC` as needed. The [builder](../tools/xv6.py) verifies the archive of [xv6-riscv at fa2ddcb](https://github.com/mit-pdos/xv6-riscv/tree/fa2ddcb7ca87a77af579380a6eafd5aff163b44f) and its [MIT license](../firmware/xv6/LICENSE). The first build downloads the archive to `build/xv6`. Each build starts from a fresh extraction. QEMU is unnecessary.
+
+Two clean builds with the [recorded tools](results/xv6-build.json) produced identical kernel, filesystem and RAM image hashes. Inspect `build/cva6/xv6/{kernel.elf,fs.img,ram.hex,build.json}`. The image has 107 whole free pages before allocation. The disk contains the xv6 README and five programs, `init`, `sh`, `echo`, `cat` and `ls`.
+
+| Physical range, end excluded | Use |
+| --- | --- |
+| `0x80000000–0x80080000` | Hart 0 boots at the first byte. Separate RX and RW ELF segments, zero-filled tails and free pages below PHYSTOP. |
+| `0x80080000–0x80100000` | 512 blocks of 1024 bytes. The [synchronous driver](../firmware/xv6/ramdisk.c) uses the kernel's identity mapping. |
+
+The [port](../firmware/xv6/cva6.patch) uses eight process slots, enables only UART source 10 at the PLIC and sets A on leaf PTEs and D on writable leaves. The [M-mode handler](../firmware/xv6/machine.S) reads the M7a-6 memory-mapped clock directly, disarms MTIP and forwards STIP. Only an S ecall at the rearm routine can clear STIP and schedule the next tick. U ecalls remain with xv6.
+
+The [offline tests](../tests/test_xv6.py) check placement, overlap including BSS, entry permissions, disk size and the superblock. Runtime checks still include repeated timers, page permissions, disk contents before and after allocator setup and through the live mapping, and the interactive shell test.

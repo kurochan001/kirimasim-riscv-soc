@@ -45,3 +45,7 @@ m7a-6: m7a-6-time m7a-6-timer m7a-6-io
 
 m7a-7:
 	$(PYTHON) tools/cva6_perf.py
+
+.PHONY: m7b-build
+m7b-build:
+	$(PYTHON) tools/xv6.py build

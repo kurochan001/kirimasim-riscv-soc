@@ -1,0 +1,136 @@
+--- a/Makefile
++++ b/Makefile
+@@ -29,5 +29,6 @@
+   $K/kernelvec.o \
+   $K/plic.o \
+-  $K/virtio_disk.o
++  $K/ramdisk.o \
++  $K/machine.o
+
+ # riscv64-unknown-elf- or riscv64-linux-gnu-
+--- a/kernel/param.h
++++ b/kernel/param.h
+@@ -1,4 +1,4 @@
+-#define NPROC       64                // maximum number of processes
+-#define NCPU        8                 // maximum number of CPUs
++#define NPROC       8                 // maximum number of processes
++#define NCPU        1                 // maximum number of CPUs
+ #define NOFILE      16                // open files per process
+ #define NFILE       100               // open files per system
+@@ -10,5 +10,5 @@
+ #define LOGBLOCKS   (MAXOPBLOCKS * 3) // max data blocks in on-disk log
+ #define NBUF        (MAXOPBLOCKS * 3) // size of disk block cache
+-#define FSSIZE      2000              // size of file system in blocks
++#define FSSIZE      512               // size of file system in blocks
+ #define MAXPATH     128               // maximum file path name
+ #define USERSTACK   1                 // user stack pages
+--- a/kernel/memlayout.h
++++ b/kernel/memlayout.h
+@@ -42,5 +42,6 @@
+ // from physical address 0x80000000 to PHYSTOP.
+ #define KERNBASE 0x80000000L
+-#define PHYSTOP  (KERNBASE + 128 * 1024 * 1024)
++#define PHYSTOP  (KERNBASE + 512 * 1024)
++#define RAM_END  (KERNBASE + 1024 * 1024)
+
+ // map the trampoline page to the highest address,
+--- a/kernel/vm.c
++++ b/kernel/vm.c
+@@ -30,9 +30,11 @@
+   kvmmap(kpgtbl, UART0, UART0, PGSIZE, PTE_R | PTE_W);
+
+-  // virtio mmio disk interface
+-  kvmmap(kpgtbl, VIRTIO0, VIRTIO0, PGSIZE, PTE_R | PTE_W);
++  // The allocator stops at PHYSTOP. Map the disk separately.
++  kvmmap(kpgtbl, PHYSTOP, PHYSTOP, RAM_END - PHYSTOP, PTE_R | PTE_W);
+
+   // PLIC
+-  kvmmap(kpgtbl, PLIC, PLIC, 0x4000000, PTE_R | PTE_W);
++  kvmmap(kpgtbl, PLIC, PLIC, PGSIZE, PTE_R | PTE_W);
++  kvmmap(kpgtbl, PLIC + 0x2000, PLIC + 0x2000, PGSIZE, PTE_R | PTE_W);
++  kvmmap(kpgtbl, PLIC_SPRIORITY(0), PLIC_SPRIORITY(0), PGSIZE, PTE_R | PTE_W);
+
+   // map kernel text executable and read-only.
+@@ -166,5 +168,6 @@
+     if (*pte & PTE_V)
+       panic("mappages: remap");
+-    *pte = PA2PTE(pa) | perm | PTE_V;
++    // CVA6 faults on clear A or on a store with D clear.
++    *pte = PA2PTE(pa) | perm | PTE_V | (1L << 6) | ((perm & PTE_W) ? (1L << 7) : 0);
+     if (a == last)
+       break;
+--- a/kernel/plic.c
++++ b/kernel/plic.c
+@@ -14,5 +14,4 @@
+   // set desired IRQ priorities non-zero (otherwise disabled).
+   *(volatile uint32 *)(PLIC + UART0_IRQ * 4) = 1;
+-  *(volatile uint32 *)(PLIC + VIRTIO0_IRQ * 4) = 1;
+ }
+
+@@ -23,7 +22,7 @@
+
+   // set enable bits for this hart's S-mode
+-  // for the uart and virtio disk.
++  // for the UART.
+   *(volatile uint32 *)PLIC_SENABLE(hart) =
+-    (1 << UART0_IRQ) | (1 << VIRTIO0_IRQ);
++    (1 << UART0_IRQ);
+
+   // set this hart's S-mode priority threshold to 0.
+--- a/kernel/start.c
++++ b/kernel/start.c
+@@ -28,6 +28,6 @@
+   w_satp(0);
+
+-  // delegate all interrupts and exceptions to supervisor mode.
+-  w_medeleg(0xffff);
++  // Keep S ecalls in M and delegate U ecalls to xv6.
++  w_medeleg(0xffff & ~(1 << 9));
+   w_mideleg(0xffff);
+   w_sie(r_sie() | SIE_SEIE | SIE_STIE);
+@@ -37,7 +37,4 @@
+   w_pmpaddr0(0x3fffffffffffffull);
+   w_pmpcfg0(0xf);
+-
+-  // enable hardware updates of page table A and D bits
+-  w_menvcfg(r_menvcfg() | MENVCFG_ADUE);
+
+   // ask for clock interrupts.
+@@ -51,16 +48,2 @@
+   asm volatile("mret");
+ }
+-
+-// ask each hart to generate timer interrupts.
+-void
+-timerinit()
+-{
+-  // enable the sstc extension (i.e. stimecmp).
+-  w_menvcfg(r_menvcfg() | MENVCFG_STCE);
+-
+-  // allow supervisor to use stimecmp and time.
+-  w_mcounteren(r_mcounteren() | 2);
+-
+-  // ask for the very first timer interrupt.
+-  w_stimecmp(r_time() + 1000000);
+-}
+--- a/kernel/trap.c
++++ b/kernel/trap.c
+@@ -174,8 +174,6 @@
+   }
+
+-  // ask for the next timer interrupt. this also clears
+-  // the interrupt request. 1000000 is about a tenth
+-  // of a second.
+-  w_stimecmp(r_time() + 1000000);
++  extern void timer_rearm(void);
++  timer_rearm();
+ }
+
+--- a/kernel/kernel.ld
++++ b/kernel/kernel.ld
+@@ -28,4 +28,5 @@
+   }
+
++  . = ALIGN(0x1000);
+   .data : {
+     . = ALIGN(16);

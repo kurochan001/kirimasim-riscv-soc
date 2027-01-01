@@ -1,0 +1,55 @@
+{
+  "archive_sha256": "cb8d8c32b978adc5d6b46e00d95aa739ef87f4fd66e459e35dcf5a4034d8d2cd",
+  "command": [
+    "gmake",
+    "-s",
+    "-j4",
+    "QEMU=true",
+    "TOOLPREFIX=riscv64-elf-",
+    "UPROGS=user/_init user/_sh user/_echo user/_cat user/_ls",
+    "kernel/kernel",
+    "fs.img"
+  ],
+  "fs_sha256": "96c815bb7f9ee058468e330692fdb1763799add57594bd3567a4db3b212aeecf",
+  "image_sha256": "e0f84667132065aaaadc843b1b949d5160e1dc24f4798598027bd357d75051c8",
+  "inputs": {
+    "firmware/xv6/LICENSE": "d40321b1b6fe0b9be17fbb7fa87336dbcc8dfdd40c1d2530086e69f0d23ddd1c",
+    "firmware/xv6/cva6.patch": "378e1481a4e8b5d76e2e7fd13c1d0b490286c7dbea46056f62ac1166a5286bee",
+    "firmware/xv6/machine.S": "d680623ccfc5100e350f34b76e86f8e018a862e0ef6ba66ecaabc3a49d07c5e3",
+    "firmware/xv6/ramdisk.c": "dbf2ede235bf23a80eec16903c586892192bb0868ace2d80130015504eeb07b2",
+    "tools/rv64.py": "44e7f7dbdb3c94fb3f4fe09d10bde1111543fd46622c35cd980bbbcd006ac859",
+    "tools/xv6.py": "7b7f1cd83caee609b9f09f30c5a77e73af2c807a7693df50c84fb951de9ae9cc"
+  },
+  "kernel_sha256": "f1c336e2012b5d1bc60e78e6672539a23ce893d4cf3ad521a83063ec591f0ce2",
+  "layout": {
+    "disk_bytes": 524288,
+    "entry": 2147483648,
+    "free_pages": 107,
+    "phystop": 2148007936,
+    "ram_end": 2148532224,
+    "segments": [
+      {
+        "address": 2147483648,
+        "file_bytes": 30584,
+        "flags": 5,
+        "memory_bytes": 30584
+      },
+      {
+        "address": 2147516416,
+        "file_bytes": 16,
+        "flags": 6,
+        "memory_bytes": 53208
+      }
+    ]
+  },
+  "ram_sha256": "e0ee7503a9f59a526fad78a85a26bf520c72329ac812e0b3c981de32db285e3a",
+  "revision": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+  "source": "https://codeload.github.com/mit-pdos/xv6-riscv/tar.gz/fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+  "target": "RV64GC, hart 0, 8 process slots",
+  "tools": {
+    "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+    "host_cc": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+    "ld": "GNU ld (GNU Binutils) 2.47.20260726",
+    "make": "GNU Make 4.4.1"
+  }
+}
