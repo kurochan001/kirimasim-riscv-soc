@@ -42,7 +42,20 @@ def check_mmu(bus, commits, allow_exec):
              (1, 0x12000073, None), (1, 0x0004b303, 0x2222)], "wrong remap or SFENCE.VMA")
     require([v for _, _, op, v in commits if op == 0x18002373] == [0x8000000000080006],
             "wrong satp")
-    require([v for _, _, op, v in commits if op == 0x14302373] == addresses, "wrong page fault VA")
+    # Each handler reads scause, stval and sepc, in that order. The
+    # instruction fault must point at the target, not the preceding jump.
+    faults_seen = [(m, op, v) for m, _, op, v in commits
+                   if op in (0x142022f3, 0x14302373, 0x14102373)]
+    require(len(faults_seen) == len(faults) * 3, "incomplete page fault CSRs")
+    records = []
+    for i, (cause, addr) in enumerate(zip(faults, addresses)):
+        cause_read, value_read, epc_read = faults_seen[3*i:3*i+3]
+        require(cause_read == (1, 0x142022f3, cause) and value_read == (1, 0x14302373, addr)
+                and epc_read[:2] == (1, 0x14102373), "wrong page fault CSRs")
+        epc = epc_read[2]
+        require(epc is not None and (epc == addr if cause == 12 else BASE <= epc < BASE + SIZE),
+                "wrong faulting PC")
+        records.append(dict(cause=cause, stval=hex(value_read[2]), sepc=hex(epc)))
     require([(m, op) for m, pc, op, _ in commits if pc == 0x40003000] ==
             ([(1, 0x000b0067)] if allow_exec else []), "wrong instruction permission")
     reads = [a for a, n in bus["reads"] if BASE + 0x3000 <= a < BASE + 0x6000]
@@ -50,7 +63,7 @@ def check_mmu(bus, commits, allow_exec):
     require(reads == expected, "wrong translated physical accesses")
     require(all((BASE + a, 2) in bus["reads"] for a in (0x6000, 0x6010, 0x7000, 0x8000, 0x8010)),
             "missing page table reads")
-    return [3, 1, 3], [(1, f) for f in faults] + [(3, 9)]
+    return [3, 1, 3], [(1, f) for f in faults] + [(3, 9)], records
 
 
 def check(bus, trace, data, exit_addr, case="privilege"):
@@ -71,10 +84,11 @@ def check(bus, trace, data, exit_addr, case="privilege"):
         if op & 0xff07f == 0x2073 and op >> 20 in (0x142, 0x342):
             require(mode == (op >> 28), "wrong trap handler mode")
             causes.append((mode, value))
+    details = {}
     if case in MMU:
-        expected_modes, expected_causes = check_mmu(bus, commits, allow_exec)
+        expected_modes, expected_causes, details["page_faults"] = check_mmu(bus, commits, allow_exec)
     else:
         expected_modes, expected_causes = check_privilege(bus, commits)
     require(modes == expected_modes and causes == expected_causes, "wrong privilege or trap sequence")
     return dict(retired=len(commits), last_retired_pc=hex(commits[-1][1]), modes=modes,
-                trap_causes=[v for _, v in causes])
+                trap_causes=[v for _, v in causes], **details)

@@ -74,11 +74,15 @@ Run `make m7a-4` or `python3 tools/cva6.py all --case privilege`. The [firmware]
 
 Both runs ended with five pending property attempts.
 
-## M7a-5 Sv39 in progress
+## M7a-5 Sv39
 
-`make m7a-5` runs the executable control followed by the instruction page fault test. **The second case currently fails**, so the target exits with an error. Reproduce them separately with `python3 tools/cva6.py all --case mmu-exec` and `python3 tools/cva6.py all --case mmu`. See the [firmware](../firmware/cva6/mmu.S), [host checks](../tools/privilege_check.py) and the [Supervisor ISA sections on Sv39, SFENCE.VMA and scause](https://docs.riscv.org/reference/isa/priv/supervisor.html).
+`make m7a-5` runs the executable control followed by the instruction page fault test. Reproduce them separately with `python3 tools/cva6.py all --case mmu-exec` and `python3 tools/cva6.py all --case mmu`. See the [firmware](../firmware/cva6/mmu.S), [host checks](../tools/privilege_check.py) and the [Supervisor ISA sections on Sv39, SFENCE.VMA and scause](https://docs.riscv.org/reference/isa/priv/supervisor.html).
 
-[Runs on 2027-01-01](results/cva6-m7a-5.json) used kirimasim 0.7.5 in four-state VM mode. Seeds 0 and 73 gave identical event and retirement logs for each case. The two images differ only in the execute bit of the leaf for `0x40003000`.
+[Runs on 2027-01-01](results/cva6-m7a-5-cvxif.json) used kirimasim 0.7.5 in four-state VM mode. Seeds 0 and 73 gave identical event and retirement logs for each case. The two images differ only in the execute bit of the leaf for `0x40003000`.
 
 - **Executable page passed** in 876 cycles with 113 instructions retired. The S-mode load at `0x40000000` read `0x1111` at physical address `0x80003000`. After replacing the leaf at `0x80008000` and executing `sfence.vma`, the same load read `0x2222` at `0x80004000`. An invalid page load and a read-only page store raised causes 13 and 15. The handler verified each fault address and PC. The CPU executed a return jump at `0x40003000` from physical address `0x80005000` and completed an S environment call. Five property attempts remained pending.
-- **Execute disabled failed** after the same data signatures. The last retired instruction was the jump at `0x80000138`. The last AXI beat arrived at cycle 782. The bench reached its 8,192-cycle limit without observing cause 12. The host requires this cause and the faulting virtual address before accepting the exit.
+- **Execute disabled passed** at cycle 936 after 124 retired instructions. S-mode recorded causes 13, 15 and 12. For the instruction fault both `stval` and `sepc` held `0x40003000`. There was no AXI read from the denied physical page and no retirement at the target. SRET resumed at the recovery label, then the S environment call reached M. Five property attempts remained pending.
+
+### Why the original test stalled
+
+The [earlier run](results/cva6-m7a-5.json) reached the cycle limit. The frontend delivered cause 12 with zero instruction bits to decode. The [compressed interface driver](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/cvxif_compressed_if_driver.sv#L47-L57) waited for `compressed_ready`, which the bench held low. The [CV-X-IF compressed and issue interfaces](https://docs.openhwgroup.org/_/downloads/openhw-group-core-v-xif/en/latest/pdf/#page=21) distinguish completion of a request handshake from acceptance of the instruction. The [shared harness](../sim/cva6/core.svh) now signals readiness while rejecting all offloads. The firmware images, CPU configuration and pinned RTL stayed unchanged.

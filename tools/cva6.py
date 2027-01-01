@@ -98,12 +98,12 @@ def run(work, args):
         raise ValueError("design changed, rebuild it")
     top = "firmware_tb" if work.name in rv64.PRIVILEGED else work.name + "_tb"
     tb = SIM / (top + ".sv")
-    inputs = [PIN, tb, DESIGN / "build.json"]
+    inputs = [PIN, tb, DESIGN / "build.json", SIM / "config.svh"]
     markers = None
     if work.name in ("burst", "memory", *rv64.PRIVILEGED):
         inputs.append(SIM / "axi_ram.svh")
-    if work.name != "fetch":
-        inputs.append(SIM / "config.svh")
+    if work.name != "burst":
+        inputs.append(SIM / "core.svh")
     if work.name in rv64.ISA:
         source = rv64.source_for(work.name)
         fw = load(work / "build.json")
@@ -111,7 +111,7 @@ def run(work, args):
                 fw["elf_sha256"] != digest(work / "firmware.elf") or
                 fw["source_sha256"] != hashes([source])):
             raise ValueError("stale RV64 firmware")
-        inputs.extend([SIM / "core.svh", work / "build.json", work / "ram.hex", source])
+        inputs.extend([work / "build.json", work / "ram.hex", source])
         (work / rv64.TRACE).unlink(missing_ok=True)
         if work.name == "hello64":
             markers = dict.fromkeys(["init", "loaded", "release", "exit"], 0)

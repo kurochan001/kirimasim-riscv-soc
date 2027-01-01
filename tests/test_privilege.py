@@ -52,8 +52,10 @@ class PrivilegeChecks(unittest.TestCase):
 1 0x80000014 (0x0004b303) x 6 0x2222
 1 0x80000018 (0x142022f3) x 5 0xd
 1 0x8000001c (0x14302373) x 6 0x40001000
+1 0x80000020 (0x14102373) x 6 0x800000f4
 1 0x80000018 (0x142022f3) x 5 0xf
 1 0x8000001c (0x14302373) x 6 0x40002000
+1 0x80000020 (0x14102373) x 6 0x8000011c
 1 0x40003000 (0x000b0067)
 3 0x80000020 (0x342022f3) x 5 0x9
 """
@@ -65,11 +67,19 @@ class PrivilegeChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             check(bus, trace, DATA, EXIT, "mmu")
         denied = trace.replace("1 0x40003000 (0x000b0067)",
-                               "1 0x80000018 (0x142022f3) x 5 0xc\n1 0x8000001c (0x14302373) x 6 0x40003000")
+                               "1 0x80000018 (0x142022f3) x 5 0xc\n1 0x8000001c (0x14302373) x 6 0x40003000\n"
+                               "1 0x80000020 (0x14102373) x 6 0x40003000")
         bus["writes"].insert(-1, (DATA, 1))
         bus["strobes"].append(255)
         bus["snapshots"].append(12)
         with self.assertRaises(ValueError):
             check(bus, denied, DATA, EXIT, "mmu")
         bus["reads"].pop()
-        self.assertEqual(check(bus, denied, DATA, EXIT, "mmu")["trap_causes"], [13, 15, 12, 9])
+        result = check(bus, denied, DATA, EXIT, "mmu")
+        self.assertEqual(result["trap_causes"], [13, 15, 12, 9])
+        self.assertEqual(result["page_faults"][-1],
+                         dict(cause=12, sepc="0x40003000", stval="0x40003000"))
+        for bad in ("0x80000138", "0x40003004"):
+            with self.subTest(epc=bad), self.assertRaises(ValueError):
+                check(bus, denied.replace("14102373) x 6 0x40003000", f"14102373) x 6 {bad}"),
+                      DATA, EXIT, "mmu")

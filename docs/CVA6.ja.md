@@ -74,11 +74,15 @@ python3 tools/cva6.py all --case memory
 
 どちらも終了時に 5 件のプロパティ判定が保留中でした。
 
-## M7a-5　Sv39（進行中）
+## M7a-5　Sv39
 
-`make m7a-5` は実行許可の対照試験と命令ページフォルト試験を順に実行します。**後者は現在失敗するため、コマンドは異常終了します。** 個別に実行するには `python3 tools/cva6.py all --case mmu-exec` と `python3 tools/cva6.py all --case mmu` を使います。[ファームウェア](../firmware/cva6/mmu.S)と[ホスト側の検査](../tools/privilege_check.py)は [Supervisor ISA の Sv39、SFENCE.VMA、scause の各節](https://docs.riscv.org/reference/isa/priv/supervisor.html)に基づきます。
+`make m7a-5` は実行許可の対照試験と命令ページフォルト試験を順に実行します。個別に実行するには `python3 tools/cva6.py all --case mmu-exec` と `python3 tools/cva6.py all --case mmu` を使います。[ファームウェア](../firmware/cva6/mmu.S)と[ホスト側の検査](../tools/privilege_check.py)は [Supervisor ISA の Sv39、SFENCE.VMA、scause の各節](https://docs.riscv.org/reference/isa/priv/supervisor.html)に基づきます。
 
-[2027-01-01 の実行記録](results/cva6-m7a-5.json)は kirimasim 0.7.5 の 4 値 VM で取得しました。各ケースでシード 0 と 73 のイベントと命令完了ログは一致しました。両イメージの差は仮想アドレス `0x40003000` に対応する末端のページ表エントリの実行許可ビットだけです。
+[2027-01-01 の実行記録](results/cva6-m7a-5-cvxif.json)は kirimasim 0.7.5 の 4 値 VM で取得しました。各ケースでシード 0 と 73 のイベントと命令完了ログは一致しました。両イメージの差は仮想アドレス `0x40003000` に対応する末端のページ表エントリの実行許可ビットだけです。
 
 - **実行許可は合格**。113 命令、876 サイクルで正常終了しました。S モードで `0x40000000` を読むと物理アドレス `0x80003000` の値 `0x1111` が返りました。`0x80008000` のエントリを更新して `sfence.vma` を実行すると、同じ仮想アドレスから `0x80004000` の値 `0x2222` が返りました。無効ページの読み出しと読み取り専用ページへの書き込みで原因 13 と 15 が発生し、ハンドラが例外アドレスと PC を照合しました。物理アドレス `0x80005000` にある復帰命令を `0x40003000` で実行し、S から環境呼び出しを行いました。終了時に 5 件のプロパティ判定が保留中でした。
-- **実行禁止は失敗**。データ試験までは同じ値を記録しました。最後に完了した命令は `0x80000138` のジャンプで、最後の AXI 転送はサイクル 782 でした。原因 12 を確認できないまま 8,192 サイクルの上限に達しました。合格にはこの原因と例外時の仮想アドレスの一致が必要です。
+- **実行禁止も合格**。124 命令、936 サイクルで正常終了しました。S モードで原因 13、15、12 を記録し、命令ページフォルトでは `stval` と `sepc` がともに `0x40003000` でした。禁止した物理ページへの AXI 読み出しはなく、移動先の命令も完了していません。SRET で復帰先に移り、S からの環境呼び出しが M に届きました。終了時に 5 件のプロパティ判定が保留中でした。
+
+### 初回に停止した原因
+
+[修正前の試験](results/cva6-m7a-5.json)はサイクル上限に達しました。デコード段には原因 12 と全ビットがゼロの命令が届きましたが、[圧縮命令のインターフェース](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/cvxif_compressed_if_driver.sv#L47-L57)がテストベンチで 0 に固定した `compressed_ready` を待ち続けていました。[CV-X-IF の compressed と issue の各節](https://docs.openhwgroup.org/_/downloads/openhw-group-core-v-xif/en/latest/pdf/#page=21)では、要求への応答と命令の実行を引き受けるかどうかを別の信号で表します。[共通テストベンチ](../sim/cva6/core.svh)で応答可能とし、すべての実行依頼を拒否するよう修正しました。ファームウェアのイメージ、CPU 設定、固定した RTL は同じです。
