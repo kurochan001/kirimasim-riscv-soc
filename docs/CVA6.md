@@ -17,6 +17,8 @@ The [testbench](../sim/cva6/fetch_tb.sv) starts hart 0 in the upstream [RV64 Lin
 
 [Observed on 2027-01-01](results/cva6-m7a-1.json) with kirimasim 0.7.5, VM, four states, seed 0. The address handshake occurred at cycle 260 after reset release, with `ARLEN=1` and `ARSIZE=3`. This checks RTL elaboration and the initial request. Instruction retirement, RAM accesses and OS boots require separate tests. Warnings about constant comparisons, unreachable sequences and display formats remain in the simulator diagnostics.
 
+A separate native run with seed 73 reached the 180-second host limit during compilation. Repeating with `python3 tools/cva6.py run --tier native --seed 73 --wall-limit 900` followed by `python3 tools/cva6.py check` took 336.5 seconds including compilation and produced the same event log as VM seed 0.
+
 ## Source selection and changes
 
 - The [CVA6 list](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/Flist.cva6) and [HPDcache list](https://github.com/openhwgroup/cv-hpdcache/blob/84793b6b6729e889f042b9f96d8a3df907843029/rtl/hpdcache.Flist) give 241 RTL files. The lock also covers 13 headers, [CVFPU](https://github.com/openhwgroup/cvfpu/tree/355c388ed0899643d41194aed22d3bd2c09e84b3), its [division unit](https://github.com/pulp-platform/fpu_div_sqrt_mvp/tree/86e1f558b3c95e91577c41b2fc452c86b04e85ac) and the patch below. The upstream files retain their Solderpad and Apache notices and are downloaded separately.

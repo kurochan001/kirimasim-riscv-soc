@@ -38,5 +38,35 @@
   "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
   "test": "fetch",
   "verdict": "PASS",
-  "wall_seconds": 2.4613
+  "wall_seconds": 2.4613,
+  "native_cross_check": {
+    "reproduce": "python3 tools/cva6.py run --tier native --seed 73 --wall-limit 900 && python3 tools/cva6.py check",
+    "first_attempt": {
+      "wall_limit": 180,
+      "host_timeout": true,
+      "wall_seconds": 180.0174,
+      "verdict": "FAIL"
+    },
+    "command": [
+      "kirimasim",
+      "--single-unit",
+      "--top=fetch_tb",
+      "--timescale=1ns/1ps",
+      "+define+SYNTHESIS",
+      "--state=4",
+      "--seed=73",
+      "--tier=native",
+      "--cache-dir=../cache",
+      "-f",
+      "../design/rtl.f",
+      "../../../sim/cva6/fetch_tb.sv"
+    ],
+    "seed": 73,
+    "events_sha256": "65e8702c1511a697f2e0e5185f0baf2ad28dcfe34d06f1afa02ad289e2fe9b5c",
+    "last_event": "fetch 260 0000000080000000 1 3",
+    "returncode": 0,
+    "wall_seconds": 336.4972,
+    "max_rss_bytes": 6257065984,
+    "verdict": "PASS"
+  }
 }

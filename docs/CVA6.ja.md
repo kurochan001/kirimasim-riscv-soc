@@ -17,6 +17,8 @@ macOS または Linux で Git、Python 3.12、[kirimasim](https://github.com/kur
 
 [2027-01-01 の実測](results/cva6-m7a-1.json)では、kirimasim 0.7.5、VM、4 値、seed 0 でリセット解除後 260 サイクル目にアドレスを受理しました。`ARLEN=1`、`ARSIZE=3` でした。ここでは RTL 展開と初回要求を確認しました。命令確定、RAM アクセス、OS 起動は別試験です。定数比較、成立しないシーケンス、表示書式の警告は診断ログに残ります。
 
+別途 native の seed 73 で実行すると、初回コンパイル中にホスト側の 180 秒制限に達しました。`python3 tools/cva6.py run --tier native --seed 73 --wall-limit 900` と `python3 tools/cva6.py check` で再試行し、コンパイル込み 336.5 秒で VM の seed 0 とイベントログが一致しました。
+
 ## 取得元と変更点
 
 - [CVA6 の一覧](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/Flist.cva6)と [HPDcache の一覧](https://github.com/openhwgroup/cv-hpdcache/blob/84793b6b6729e889f042b9f96d8a3df907843029/rtl/hpdcache.Flist)から RTL 241 ファイルを使用します。ヘッダー 13 個、[CVFPU](https://github.com/openhwgroup/cvfpu/tree/355c388ed0899643d41194aed22d3bd2c09e84b3) とその[除算器](https://github.com/pulp-platform/fpu_div_sqrt_mvp/tree/86e1f558b3c95e91577c41b2fc452c86b04e85ac)、下記パッチも固定しています。上流のファイルは Solderpad および Apache の表示を保持したまま別途取得します。
