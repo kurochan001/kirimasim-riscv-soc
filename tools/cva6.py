@@ -8,8 +8,10 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import struct
 import tomllib
 
+import rv64
 from sim_common import ROOT, digest, hashes, load, pinned_files, relative, run_sim, save, version
 
 PIN = ROOT / "rtl/cva6/sources.toml"
@@ -17,7 +19,7 @@ LOCK = tomllib.loads(PIN.read_text())
 BUILD = ROOT / "build/cva6"
 SOURCE = BUILD / "source"
 DESIGN = BUILD / "design"
-TB = ROOT / "sim/cva6/fetch_tb.sv"
+SIM = ROOT / "sim/cva6"
 PATCH = "cv/verif/patches/hpdcache-bufferable-attribute.patch"
 MACROS = "cv/core/include/utils_macros.svh"
 
@@ -31,6 +33,14 @@ def sources(download=False):
 
 def prepare():
     sources()
+    metadata = DESIGN / "build.json"
+    if metadata.exists():
+        prepared = load(metadata)
+        if prepared["inputs"] == hashes([PIN]) and all(
+                (ROOT / path).is_file() and digest(ROOT / path) == sha
+                for path, sha in prepared["design"].items()):
+            print("verified prepared RTL")
+            return
     if DESIGN.exists():
         shutil.rmtree(DESIGN)
     files = []
@@ -67,27 +77,50 @@ def run(work, args):
     prepared = load(DESIGN / "build.json")
     if prepared["inputs"] != hashes([PIN]) or prepared["design"] != design_hashes():
         raise ValueError("design changed, rebuild it")
+    top = work.name + "_tb"
+    tb = SIM / (top + ".sv")
+    inputs = [PIN, tb, DESIGN / "build.json"]
+    markers = None
+    if work.name == "hello64":
+        fw = load(work / "build.json")
+        if (fw["image_sha256"] != digest(work / "ram.hex") or
+                fw["elf_sha256"] != digest(work / "firmware.elf") or
+                fw["source_sha256"] != hashes([rv64.SOURCE])):
+            raise ValueError("stale RV64 firmware")
+        inputs.extend([SIM / "core.svh", work / "build.json", work / "ram.hex", rv64.SOURCE])
+        (work / rv64.TRACE).unlink(missing_ok=True)
+        markers = dict.fromkeys(["init", "loaded", "release", "exit"], 0)
     exe = shutil.which(args.sim)
     if not exe:
         raise ValueError("set KIRIMASIM to the kirimasim executable")
     exe = str(Path(exe).resolve())
-    cmd = [exe, "--single-unit", "--top=fetch_tb", "--timescale=1ns/1ps", "+define+SYNTHESIS",
+    cmd = [exe, "--single-unit", f"--top={top}", "--timescale=1ns/1ps", "+define+SYNTHESIS",
            "--state=4", f"--seed={args.seed}", f"--tier={args.tier}", "--cache-dir=../cache",
-           "-f", "../design/rtl.f", relative(TB, work)]
-    record = {"test": "fetch", "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
+           "-f", "../design/rtl.f", relative(tb, work)]
+    record = {"test": work.name, "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
               "revisions": {key: v["revision"] for key, v in LOCK["repositories"].items()},
               "simulator": version(exe), "command": ["kirimasim", *cmd[1:]], "seed": args.seed,
-              "inputs": hashes([PIN, TB, DESIGN / "build.json"])}
-    record.update(run_sim(cmd, work, args.wall_limit))
+              "inputs": hashes(inputs)}
+    record.update(run_sim(cmd, work, args.wall_limit, markers))
+    if markers is not None:
+        trace = work / rv64.TRACE
+        record.update(firmware=fw, timing_ns=markers,
+                      commit_sha256=digest(trace) if trace.exists() else None)
     record["events_sha256"] = digest(work / "events.log")
     save(work / "run.json", record)
 
 
-def evaluate(record, text):
+def evaluate(record, text, trace=""):
     errors = []
     events = [line.split()[1:] for line in text.splitlines() if line.startswith("CVA6 ")]
     if record["host_timeout"] or record["returncode"]:
         errors.append("simulation failed or timed out")
+    if record.get("test") == "hello64":
+        result = rv64.evaluate(events, trace, record["timing_ns"])
+        result["errors"].extend(errors)
+        result["verdict"] = "FAIL" if result["errors"] else "PASS"
+        result["last_event"] = " ".join(events[-1]) if events else "start"
+        return result
     if len(events) != 1 or len(events[0]) != 5 or events[0][0] != "fetch":
         errors.append("expected exactly one AXI read")
     else:
@@ -108,7 +141,12 @@ def check(work):
     events = work / "events.log"
     if digest(events) != record["events_sha256"]:
         raise ValueError("event log changed since simulation")
-    result = evaluate(record, events.read_text())
+    if record["test"] != work.name:
+        raise ValueError("test mismatch")
+    trace = work / rv64.TRACE
+    if record.get("commit_sha256") and record["commit_sha256"] != digest(trace):
+        raise ValueError("commit trace changed since simulation")
+    result = evaluate(record, events.read_text(), trace.read_text() if record.get("commit_sha256") else "")
     save(work / "result.json", {**record, **result})
     print(f"{record['test']}: {result['verdict']} ({result['last_event']})")
     if result["errors"]:
@@ -119,6 +157,9 @@ def check(work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("fetch", "build", "run", "check", "all"))
+    parser.add_argument("--case", choices=("fetch", "hello64"), default="fetch")
+    parser.add_argument("--cc", default=os.getenv("RISCV_CC") or
+                        ("riscv64-elf-gcc" if shutil.which("riscv64-elf-gcc") else "riscv64-unknown-elf-gcc"))
     parser.add_argument("--sim", default=os.getenv("KIRIMASIM", "kirimasim"))
     parser.add_argument("--tier", choices=("vm", "native"), default="vm")
     parser.add_argument("--seed", type=int, default=0)
@@ -126,11 +167,13 @@ def main():
     args = parser.parse_args()
     if args.wall_limit <= 0:
         parser.error("invalid wall limit")
-    work = BUILD / "fetch"
+    work = BUILD / args.case
     if args.action in ("fetch", "all"):
         sources(True)
     if args.action in ("build", "all"):
         prepare()
+        if args.case == "hello64":
+            rv64.build(work, args.cc)
     if args.action in ("run", "all"):
         run(work, args)
     if args.action in ("check", "all"):
@@ -141,5 +184,5 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, subprocess.CalledProcessError, KeyError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError, KeyError, struct.error) as exc:
         sys.exit(f"cva6: {exc}")

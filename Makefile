@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 PYTHON ?= python3
-.PHONY: m7a-1 ci m0 m1 m2 m3 m4 regress fetch build run check
+.PHONY: m7a-1 m7a-2 ci m0 m1 m2 m3 m4 regress fetch build run check
 
 ci:
 	$(PYTHON) tools/local_ci.py
@@ -15,3 +15,6 @@ fetch build run check:
 
 m7a-1:
 	$(PYTHON) tools/cva6.py all
+
+m7a-2:
+	$(PYTHON) tools/cva6.py all --case hello64

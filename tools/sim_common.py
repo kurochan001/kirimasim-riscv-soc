@@ -65,12 +65,25 @@ def hashes(paths):
     return {str(p.relative_to(ROOT)): digest(p) for p in paths}
 
 
-def run_sim(cmd, work, wall_limit):
+def run_sim(cmd, work, wall_limit, markers=None):
+    def capture(stream, log):
+        for line in stream:
+            now = time.monotonic_ns()
+            for tag in markers:
+                if line.startswith(b"CVA6 " + tag.encode()):
+                    markers[tag] = now - start_ns
+            log.write(line)
+
     # wait4 reports this child alone. A wedged frontend must not pass a cycle-limit test.
+    start_ns = time.monotonic_ns()
     start = time.monotonic()
     expired = False
     with (work / "events.log").open("wb") as log, (work / "stderr.log").open("wb") as err:
-        with subprocess.Popen(cmd, cwd=work, stdout=log, stderr=err, start_new_session=True) as proc:
+        output = log if markers is None else subprocess.PIPE
+        with subprocess.Popen(cmd, cwd=work, stdout=output, stderr=err, start_new_session=True) as proc, \
+                ThreadPoolExecutor(max_workers=1) as reader:
+            if markers is not None:
+                drained = reader.submit(capture, proc.stdout, log)
             while True:
                 pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
                 if pid:
@@ -82,6 +95,8 @@ def run_sim(cmd, work, wall_limit):
                     break
                 time.sleep(0.01)
             proc.returncode = os.waitstatus_to_exitcode(status)
+            if markers is not None:
+                drained.result()
     return {"returncode": proc.returncode, "host_timeout": expired,
             "wall_seconds": round(time.monotonic() - start, 4),
             "max_rss_bytes": usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)}

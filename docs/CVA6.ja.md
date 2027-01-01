@@ -22,3 +22,19 @@ macOS または Linux で Git、Python 3.12、[kirimasim](https://github.com/kur
 - [CVA6 の一覧](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/Flist.cva6)と [HPDcache の一覧](https://github.com/openhwgroup/cv-hpdcache/blob/84793b6b6729e889f042b9f96d8a3df907843029/rtl/hpdcache.Flist)から RTL 241 ファイルを使用します。ヘッダー 13 個、[CVFPU](https://github.com/openhwgroup/cvfpu/tree/355c388ed0899643d41194aed22d3bd2c09e84b3) とその[除算器](https://github.com/pulp-platform/fpu_div_sqrt_mvp/tree/86e1f558b3c95e91577c41b2fc452c86b04e85ac)、下記パッチも固定しています。上流のファイルは Solderpad および Apache の表示を保持したまま別途取得します。
 - [CVA6 指定の HPDcache パッチ](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/verif/patches/hpdcache-bufferable-attribute.patch)のうち RTL 用の変更を適用し、bufferable 属性を追加します。単体テストベンチ向けの変更は除きます。
 - `utils_macros.svh` の `$fatal` に、診断文字列より前の引数として数値 1 を追加します（IEEE 1800-2023 §20.10）。アサーション失敗時に実行を停止する動作は維持します。
+
+## M7a-2　RV64 の固定試験
+
+`make m7a-2` または `python3 tools/cva6.py all --case hello64` で実行します。`build`、`run`、`check` でも `--case hello64` を指定できます。RV64I と LP64 に対応した RISC-V ELF GCC を `RISCV_CC` で指定します。未指定時は `riscv64-elf-gcc`、`riscv64-unknown-elf-gcc` の順に探します。
+
+[ファームウェア](../firmware/cva6/hello64.S)はシフトと加算で下位 32bit からの桁上がりを発生させます。`0x1234567800000001` を `0x80002000` に格納し、フェンス後に読み戻して上下の値を検査します。[AXI モデル](../sim/cva6/hello64_tb.sv)は `0x80000000` から 64 KiB の RAM、読み出しバースト 1 件と整列した全幅の単一ビート書き込み 1 件を同時に扱えます。診断出力 `0x10000000` と終了レジスタ `0x10000008` はこの試験専用です。終了書き込みへの応答まで確認します。部分書き込み、アトミック操作、プラットフォームの UART は別工程です。
+
+[2027-01-01 の VM 3 回分](results/cva6-m7a-2.json)は同じイメージ、seed 0、4 値、シミュレーション 1 スレッド、波形なしです。`build/cva6/hello64/` のイベントログと命令確定ログは全回一致しました。RAM への書き込みは 304、読み出しは 311 サイクル目でした。M モードで 46 命令が確定し、`HELLO64` と改行を出力、484 サイクル目に終了コード 0 を確認しました。最後の確定 PC は `0x800000b8` でした。終了時点で評価中のプロパティが 5 件あり、アサーションの網羅性は未確認です。
+
+| 回 | RAM 初期化 | 実行時間 | サイクル/秒 | 最大 RSS（バイト） |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1.87 ms | 2.444 秒 | 198.05 | 382337024 |
+| 2 | 1.38 ms | 2.783 秒 | 173.91 | 382418944 |
+| 3 | 1.92 ms | 2.699 秒 | 179.31 | 382369792 |
+
+RAM 読み込みの前後、リセット解除、終了時に標準出力をフラッシュし、受信時刻をホストの単調時計で記録します。シミュレータの起動時間には RTL 処理を含みます。JSON にはファームウェアのビルド、起動、RAM 初期化、リセット、実行の各時間を分けて保存します。パイプやスケジューリングの遅延が影響します。Apple M5 Max で別の native コンパイルを並行実行した条件の中央値は 179.31 サイクル/秒でした。M7a-7 では同じイメージと区間を使います。短い測定なので OS の起動時間は推定しません。

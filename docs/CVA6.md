@@ -22,3 +22,19 @@ The [testbench](../sim/cva6/fetch_tb.sv) starts hart 0 in the upstream [RV64 Lin
 - The [CVA6 list](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/core/Flist.cva6) and [HPDcache list](https://github.com/openhwgroup/cv-hpdcache/blob/84793b6b6729e889f042b9f96d8a3df907843029/rtl/hpdcache.Flist) give 241 RTL files. The lock also covers 13 headers, [CVFPU](https://github.com/openhwgroup/cvfpu/tree/355c388ed0899643d41194aed22d3bd2c09e84b3), its [division unit](https://github.com/pulp-platform/fpu_div_sqrt_mvp/tree/86e1f558b3c95e91577c41b2fc452c86b04e85ac) and the patch below. The upstream files retain their Solderpad and Apache notices and are downloaded separately.
 - Apply the RTL portions of [CVA6’s HPDcache patch](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/verif/patches/hpdcache-bufferable-attribute.patch) to provide the bufferable attribute. Exclude its standalone testbench.
 - Add the numeric finish argument 1 to `$fatal` in `utils_macros.svh` before its diagnostic string (IEEE 1800-2023 §20.10). The assertion still terminates the run.
+
+## M7a-2 fixed RV64 test
+
+Run `make m7a-2` or `python3 tools/cva6.py all --case hello64`. The `build`, `run` and `check` actions also accept `--case hello64`. Set `RISCV_CC` to a RISC-V ELF GCC with RV64I and LP64 support. The default search order is `riscv64-elf-gcc`, then `riscv64-unknown-elf-gcc`.
+
+The [firmware](../firmware/cva6/hello64.S) uses shifts and additions to carry across bit 31. It stores `0x1234567800000001` at `0x80002000`, fences, loads the word back and checks both halves. The [AXI model](../sim/cva6/hello64_tb.sv) provides 64 KiB at `0x80000000`, one outstanding read burst and one aligned full-width single-beat write. The diagnostic console at `0x10000000` and exit register at `0x10000008` are specific to this test. The model waits for the exit write response. Partial stores, atomics and the platform UART are separate work.
+
+[Three VM runs on 2027-01-01](results/cva6-m7a-2.json) used the same image, seed 0, four states, a single simulation thread and no waveform dump. All three had identical event and retirement logs under `build/cva6/hello64/`. The RAM store and load completed at cycles 304 and 311. After 46 M-mode instructions and `HELLO64` with a newline, exit code 0 arrived at cycle 484. The last retired PC was `0x800000b8`. Five property attempts were pending at shutdown. This short run does not establish assertion coverage.
+
+| Run | RAM initialization | Execution | Cycles/s | Peak RSS in bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1.87 ms | 2.444 s | 198.05 | 382337024 |
+| 2 | 1.38 ms | 2.783 s | 173.91 | 382418944 |
+| 3 | 1.92 ms | 2.699 s | 179.31 | 382369792 |
+
+Host timing uses a monotonic clock at flushed stdout markers around RAM loading, reset release and exit. Startup includes RTL preparation by the simulator. The JSON separates firmware build, startup, RAM loading, reset and execution. Pipe and scheduling latency affect the measurements. The median was 179.31 cycles/s on an Apple M5 Max with native compilation running concurrently. Use the same image and interval for M7a-7. This interval is too short to project an OS boot time.

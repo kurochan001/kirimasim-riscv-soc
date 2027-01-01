@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+"""Firmware and observations for the fixed RV64 smoke test."""
+
+import struct
+import subprocess
+import time
+
+from sim_common import ROOT, digest, hashes, relative, save, version
+
+BASE = 0x80000000
+SIZE = 65536
+SOURCE = ROOT / "firmware/cva6/hello64.S"
+TRACE = "trace_hart_0_commit.log"
+
+
+def ram_image(elf):
+    ident, kind, machine, _, entry, phoff, _, _, _, stride, count, *_ = struct.unpack_from(
+        "<16sHHIQQQIHHHHHH", elf)
+    if (ident[:7] != b"\x7fELF\x02\x01\x01" or kind != 2 or machine != 243 or
+            entry != BASE or stride != 56):
+        raise ValueError("expected a little-endian RV64 ELF at the boot address")
+    segments = [struct.unpack_from("<IIQQQQQQ", elf, phoff + stride * i) for i in range(count)]
+    loads = [s for s in segments if s[0] == 1]
+    if len(loads) != 1:
+        raise ValueError("expected a single load segment")
+    _, flags, pos, va, pa, length, span, _ = loads[0]
+    if (va != BASE or pa != BASE or not flags & 1 or not 4 <= length <= span <= SIZE
+            or pos + length > len(elf)):
+        raise ValueError("invalid RV64 memory layout")
+    data = elf[pos:pos + length].ljust(SIZE, b"\0")
+    return "".join(f"{w:016x}\n" for w, in struct.iter_unpack("<Q", data))
+
+
+def build(work, cc):
+    work.mkdir(parents=True, exist_ok=True)
+    cmd = [cc, "-march=rv64i", "-mabi=lp64", "-mno-relax", "-nostdlib",
+           "-Wl,-n,-Ttext=0x80000000", relative(SOURCE, work), "-o", "firmware.elf"]
+    start = time.monotonic()
+    subprocess.run(cmd, cwd=work, check=True)
+    elf = work / "firmware.elf"
+    image = work / "ram.hex"
+    image.write_text(ram_image(elf.read_bytes()))
+    seconds = time.monotonic() - start
+    save(work / "build.json", {
+        "command": cmd, "toolchain": version(cc), "source_sha256": hashes([SOURCE]),
+        "elf_sha256": digest(elf), "image_sha256": digest(image), "build_seconds": round(seconds, 6),
+    })
+
+
+def evaluate(events, trace, timing):
+    """Check actual transfers, M-mode retirement and time boundaries independently."""
+    result = {"cycles": None, "console": "", "errors": []}
+    errors = result["errors"]
+    tags = ["init", "loaded", "release", "fetch", "store", "load"] + ["char"] * 8 + ["exit"]
+    if [e[0] if e else "" for e in events] != tags:
+        errors.append("missing, extra or reordered RV64 events")
+        return result
+    try:
+        cycles = [int(e[1]) for e in events[3:]]
+        if not (0 < cycles[0] and all(x < y for x, y in zip(cycles, cycles[1:])) and cycles[-1] <= 4096):
+            errors.append("invalid cycle order")
+        if events[3][2:] != ["0000000080000000", "1", "3"]:
+            errors.append("invalid initial AXI read")
+        expected = ["0000000080002000", "1234567800000001"]
+        if events[4][2:] != expected or events[5][2:] != expected:
+            errors.append("missing full-width store and load")
+        console = bytes(int(e[2], 16) for e in events[6:-1])
+        result.update(console=console.decode("ascii"), cycles=cycles[-1])
+        if console != b"HELLO64\n" or events[-1][2:] != ["0000000000000000"]:
+            errors.append("wrong console or exit code")
+        commits = [line.split() for line in trace.splitlines()]
+        pcs = [int(row[1], 16) for row in commits]
+        if (not commits or any(row[0] != "3" for row in commits) or pcs[0] != BASE or
+                any(pc < BASE or pc >= BASE + SIZE for pc in pcs) or
+                not any(row[2] == "(0x0004b303)" and row[-1] == "0x1234567800000001"
+                        for row in commits)):
+            errors.append("missing M-mode entry or retiring 64-bit load")
+        if pcs:
+            result.update(last_retired_pc=hex(pcs[-1]), retired=len(pcs))
+        init, loaded, release, exit_time = [timing[k] for k in ("init", "loaded", "release", "exit")]
+        if not 0 < init < loaded < release < exit_time:
+            errors.append("invalid host timing")
+        else:
+            elapsed = (exit_time - release) / 1e9
+            result.update(startup_seconds=init / 1e9, ram_init_seconds=(loaded - init) / 1e9,
+                          reset_seconds=(release - loaded) / 1e9, execution_seconds=elapsed,
+                          cycles_per_second=round(cycles[-1] / elapsed, 2))
+    except (IndexError, KeyError, ValueError) as exc:
+        errors.append(f"invalid observation: {exc}")
+    return result

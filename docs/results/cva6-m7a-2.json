@@ -1,0 +1,118 @@
+{
+  "command": [
+    "kirimasim",
+    "--single-unit",
+    "--top=hello64_tb",
+    "--timescale=1ns/1ps",
+    "+define+SYNTHESIS",
+    "--state=4",
+    "--seed=0",
+    "--tier=vm",
+    "--cache-dir=../cache",
+    "-f",
+    "../design/rtl.f",
+    "../../../sim/cva6/hello64_tb.sv"
+  ],
+  "commit_sha256": "fbbc6915ad14bba210bc54cda060155149c9cd475575bdf6977adeb87e3c72c3",
+  "configuration": "fpga_linux_cv64a6, RV64, FpgaEn=0, hart 0",
+  "console": "HELLO64\n",
+  "cycles": 484,
+  "errors": [],
+  "events_sha256": "ce298ffcb58f95d432ab313834808b9264654def500582bf519e759bcc2f069f",
+  "firmware": {
+    "build_seconds": 0.076826,
+    "command": [
+      "riscv64-elf-gcc",
+      "-march=rv64i",
+      "-mabi=lp64",
+      "-mno-relax",
+      "-nostdlib",
+      "-Wl,-n,-Ttext=0x80000000",
+      "../../../firmware/cva6/hello64.S",
+      "-o",
+      "firmware.elf"
+    ],
+    "elf_sha256": "27200f9911e53f1caebefea138b53f19f9e42e8075ae0d00e8bddfe4d3997666",
+    "image_sha256": "67b280ef5d81f80ee31775a594417520b5eb69299640bc47248c8c942b2c5905",
+    "source_sha256": {
+      "firmware/cva6/hello64.S": "95f4320ec15111eddc50cb36d254a8ee8d5ead3356e6a016804e680910e0889f"
+    },
+    "toolchain": "riscv64-elf-gcc (GCC) 16.2.0"
+  },
+  "host_timeout": false,
+  "inputs": {
+    "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+    "build/cva6/hello64/build.json": "54631e391aa5ddfd07c6a43552fe7afe42aed07a6f3e99afa840690c494a3a4e",
+    "build/cva6/hello64/ram.hex": "67b280ef5d81f80ee31775a594417520b5eb69299640bc47248c8c942b2c5905",
+    "firmware/cva6/hello64.S": "95f4320ec15111eddc50cb36d254a8ee8d5ead3356e6a016804e680910e0889f",
+    "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+    "sim/cva6/core.svh": "4843673d6a3bea6774ad7402d0213f8e6101037aa085c1d822c7bbb61cfeb470",
+    "sim/cva6/hello64_tb.sv": "41ddc2c866249e91cb0a9a70dd77a77c910e5d4b6e4cf3ace3366929c661bb1c"
+  },
+  "last_event": "exit 484 0000000000000000",
+  "last_retired_pc": "0x800000b8",
+  "retired": 46,
+  "returncode": 0,
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "seed": 0,
+  "simulator": "kirimasim 0.7.5 (commit 6a1240968549), built with AppleClang 21.0.0.21000503",
+  "test": "hello64",
+  "verdict": "PASS",
+  "date": "2027-01-01",
+  "host": "macOS 27.3 arm64, Apple M5 Max",
+  "load": "Concurrent native compilation, no waveform dump",
+  "reproduce": "make m7a-2, then repeat run and check with --case hello64 twice",
+  "median_cycles_per_second": 179.31,
+  "measurements": [
+    {
+      "wall_seconds": 5.0915,
+      "startup_seconds": 2.407281375,
+      "ram_init_seconds": 0.001866625,
+      "reset_seconds": 0.204446416,
+      "execution_seconds": 2.443888875,
+      "cycles_per_second": 198.05,
+      "max_rss_bytes": 382337024,
+      "timing_ns": {
+        "exit": 5057483291,
+        "init": 2407281375,
+        "loaded": 2409148000,
+        "release": 2613594416
+      }
+    },
+    {
+      "wall_seconds": 5.7813,
+      "startup_seconds": 2.791836958,
+      "ram_init_seconds": 0.001383709,
+      "reset_seconds": 0.180565541,
+      "execution_seconds": 2.783029834,
+      "cycles_per_second": 173.91,
+      "max_rss_bytes": 382418944,
+      "timing_ns": {
+        "exit": 5756816042,
+        "init": 2791836958,
+        "loaded": 2793220667,
+        "release": 2973786208
+      }
+    },
+    {
+      "wall_seconds": 5.5465,
+      "startup_seconds": 2.679619209,
+      "ram_init_seconds": 0.00192275,
+      "reset_seconds": 0.139158416,
+      "execution_seconds": 2.6992095,
+      "cycles_per_second": 179.31,
+      "max_rss_bytes": 382369792,
+      "timing_ns": {
+        "exit": 5519909875,
+        "init": 2679619209,
+        "loaded": 2681541959,
+        "release": 2820700375
+      }
+    }
+  ]
+}

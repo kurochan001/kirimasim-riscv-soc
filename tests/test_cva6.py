@@ -36,3 +36,26 @@ class Cva6Checks(unittest.TestCase):
             self.assertEqual(cva6.evaluate(run, bad)["verdict"], "FAIL", bad)
         for failure in ({"returncode": 1}, {"host_timeout": True}):
             self.assertEqual(cva6.evaluate(run | failure, event)["verdict"], "FAIL")
+
+
+class Rv64Checks(unittest.TestCase):
+    def test_hello64(self):
+        events = ["init", "loaded", "release", "fetch 260 0000000080000000 1 3",
+                  "store 300 0000000080002000 1234567800000001",
+                  "load 320 0000000080002000 1234567800000001"]
+        events += [f"char {400 + i} {c:016x}" for i, c in enumerate(b"HELLO64\n")]
+        events.append("exit 500 0000000000000000")
+        text = "".join("CVA6 " + event + "\n" for event in events)
+        record = {"test": "hello64", "host_timeout": False, "returncode": 0,
+                  "timing_ns": {"init": 10, "loaded": 20, "release": 30, "exit": 1000000030}}
+        trace = ("3 0x0000000080000000 (0x10000437) x 8 0x0000000010000000\n"
+                 "3 0x000000008000002c (0x0004b303) x 6 0x1234567800000001\n")
+        result = cva6.evaluate(record, text, trace)
+        self.assertEqual(result["verdict"], "PASS")
+        self.assertEqual(result["cycles_per_second"], 500)
+        for bad in (text.replace("12345678", "00000000"), text.replace("load 320", "load 290"),
+                    text.replace("0048", "0049"), text.replace("exit 500", "exit 4097")):
+            self.assertEqual(cva6.evaluate(record, bad, trace)["verdict"], "FAIL")
+        for bad in ("", trace.replace("3 0x", "1 0x"), trace.replace("12345678", "00000000")):
+            self.assertEqual(cva6.evaluate(record, text, bad)["verdict"], "FAIL")
+        self.assertEqual(cva6.evaluate(record | {"timing_ns": {}}, text, trace)["verdict"], "FAIL")
