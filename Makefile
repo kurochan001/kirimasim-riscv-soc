@@ -91,7 +91,7 @@ linux-console:
 
 SBI_RTL_SECONDS ?= 86400
 LINUX_RTL_SECONDS ?= 259200
-.PHONY: rtl-sbi rtl-linux linux-status
+.PHONY: rtl-sbi rtl-linux linux-status linux-watch
 rtl-sbi:
 	$(PYTHON) tools/linux_rtl.py --sbi --wall-limit $(SBI_RTL_SECONDS)
 
@@ -100,6 +100,9 @@ rtl-linux:
 
 linux-status:
 	$(PYTHON) tools/linux_status.py
+
+linux-watch:
+	$(PYTHON) tools/linux_watch.py
 
 NATIVE_LINUX_SECONDS ?= 604800
 .PHONY: rtl-linux-native

@@ -63,11 +63,9 @@ grep -E '^IO (tx|rx) ' build/cva6/xv6-shell/events.log
 
 2027-01-02 に測定を終えた。[kirimasim#486](https://github.com/kurochan001/kirimasim/issues/486) の修正（kirimasim の main の `5b50a2ec9`）を含む native は、アサーションありで毎秒約 3,010 サイクル、シェルまで約 2.3 日の計算。[測定記録](docs/results/linux-native-speed.json)と[条件ごとの速度](docs/LINUX.ja.md#実行時間の目安)を参照。カーネル入口に着いた実行は、途中から別のテストと重なって毎秒約 680 サイクルに落ちたため、見積もりには重なる前の平均を使った。
 
-[結果と提案は #9 に報告済み](https://github.com/kurochan001/kirimasim-riscv-soc/issues/9#issuecomment-8303494934)。次の 3 点は利用者の決定待ちで、決まるまで `make rtl-linux-native` は始めない。
+[結果と提案は #9 に報告済み](https://github.com/kurochan001/kirimasim-riscv-soc/issues/9#issuecomment-8303494934)。利用者は 2027-01-02 に、並行アサーションを残して長時間試験を始めると決めた。手元の修正版ビルドと `make rtl-linux-native` を使う。
 
-- 長時間試験を始めるか。速度は 7 日の上限に収まる計算。
-- 並行アサーションを残すか。提案は残す案。外すと約 1.2 日の計算だが、途中の違反を検出できない。
-- 命令ログの置き場所。空きを約 120 GiB 確保するか、圧縮しながら書く。kirimasim は名前付きパイプにもログを書けるが、起動処理に圧縮の機能はまだない。Verilator の同じ区間の命令ログは zstd で約 1.5 GB だった。
+ログは圧縮せずに保存する。利用者が空きを増やし、2027-01-02 21 時 30 分の時点で 456 GiB ある。約 98 GB のログを書いても停止の下限まで余裕がある。
 
 ## ほかのリポジトリに発行した Issue
 
@@ -85,9 +83,9 @@ grep -E '^IO (tx|rx) ' build/cva6/xv6-shell/events.log
 ## 長時間試験を再実行する前に
 
 - kirimasim 0.7.6 は `build/kirimasim-0.7.6/kirimasim-0.7.6-macos-arm64/bin/kirimasim` にある。`../kirimasim/build/release/` は 0.7.5。0.7.6 の VM は毎秒約 340～450 サイクルで、Linux のシェルまで約 15～20 日の計算。#486 の修正は 0.7.6 に入っていない。修正を含む release ビルドは `build/cva6/speed/src-after/build/release/src/driver/kirimasim` にある。
-- シェルまでは Verilator で約 5 億 9,300 万サイクル。修正を含む native なら既定の 7 日に収まる計算だが、ほかのテストと重なった速度では約 10 日かかるので、実行中は重いビルドやテストを避ける。VM は既定の 72 時間では足りない。native の命令ログはシェルまでで約 98 GB になる見込みで、2027-01-02 の空きは 18 時 12 分に約 58 GiB、19 時 38 分に約 38 GiB と変動が大きい。開始直前に `df -g .` で確かめる。25 GiB を下回ると停止するので、先に空きを増やすかログを圧縮する。[実行時間とログ容量の目安](docs/LINUX.ja.md#実行時間の目安)を確認する。
+- シェルまでは Verilator で約 5 億 9,300 万サイクル。修正を含む native なら既定の 7 日に収まる計算だが、ほかのテストと重なった速度では約 10 日かかるので、実行中は重いビルドやテストを避ける。VM は既定の 72 時間では足りない。native の命令ログはシェルまでで約 98 GB になる見込みで、25 GiB を下回ると停止するので、開始直前に `df -g .` で約 120 GiB 以上の空きを確かめる。[実行時間とログ容量の目安](docs/LINUX.ja.md#実行時間の目安)を確認する。
 - 既存の `build/cva6/{sbi,linux,linux-native,xv6-shell}/` に前回の入力・ログ・結果がある。対象のプロセスが停止済みであることを確認し、再実行する試験のディレクトリを別名で退避する。同じ試験の多重起動や `build/` の一括削除は避ける。
 - `make rtl-linux`（VM、既定 72 時間）は入力生成後に実行も開始する。`make rtl-linux-native`（既定 7 日）は既存の `build/cva6/linux/inputs.json` と対応ファイルを照合するため、**native だけを再試験する場合は `linux/` を残し、`linux-native/` のみを退避**する。今の `linux/` は 10 クロックに 1 の設定で作った入力だけで、そこでは未実行。同じ入力の写しを使った速度の測定とカーネル入口までの実行は `speed/` にある。以前の設定の記録は `linux-one-clock/` と `diagnostic/linux-one-clock/` にある。`sbi/` はマスク時の確認を加えた 0.7.6 の実行、`sbi-0.7.6-first/` は追加前に完走した記録、`sbi-0.7.5/` は途中で停止した 0.7.5 の記録。Verilator の追加前の記録は `diagnostic/sbi-first/` にある。native は空き容量が 25 GiB を下回ると停止する。
-- [native の起動処理](tools/linux_native.py)はリセットからシェルまで進む。前回のカーネル入口での停止には別の監視処理を使った。`--extend-to` は実行中の期限延長専用。進捗は `"$PYTHON" tools/linux_status.py --follow` で確認できる。
+- [native の起動処理](tools/linux_native.py)はリセットからシェルまで進む。前回のカーネル入口での停止には別の監視処理を使った。`--extend-to` は実行中の期限延長専用。進捗は別のターミナルの `make linux-watch`（[全画面の表示](docs/LINUX.ja.md#実行中のネイティブ試験を延長する)）か `"$PYTHON" tools/linux_status.py --follow` で確認できる。
 - 測定時は CPU 構成、各リビジョン、イメージのハッシュ、実行設定、サイクル、実時間、最後に確認した事象、未確認項目を残す。QEMU、Verilator、kirimasim の結果を分ける。
 - 商用 EDA とその出力は使用しない。実装セッションに GPL/LGPL ソースや非公開情報を持ち込まない。AI 支援を受けたコミットには実際のツール名とモデルの版を `Assisted-by: <tool>:<model and version>` 形式で記載する。AI 名義の `Co-Authored-By` は使わない。

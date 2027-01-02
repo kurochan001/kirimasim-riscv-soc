@@ -170,6 +170,7 @@ Set `KIRIMASIM` as in the [CVA6 instructions](CVA6.md). Run from the repository 
 | `make rtl-sbi` | OpenSBI and supervisor timer probe | 24 hours |
 | `make rtl-linux` | OpenSBI, Linux, PID 1 and shell commands | 72 hours |
 | `make linux-status` | Read both live traces and the latest UART lines | Read only |
+| `make linux-watch` | Show the progress of the native run on a full screen | Read only |
 
 Set `SBI_RTL_SECONDS` or `LINUX_RTL_SECONDS` when starting a test.
 For example, `make rtl-linux LINUX_RTL_SECONDS=604800` gives the host a week.
@@ -332,6 +333,15 @@ fresh shell challenge and refuses to overwrite an existing run. The default
 limit is seven days including compilation. Use `NATIVE_LINUX_SECONDS` to
 set a different initial value. The native runner stops if free disk space
 drops below 25 GiB. Check progress with `make linux-status`.
+
+Run `make linux-watch` in another terminal for a progress bar, speed, time
+left, stages reached and UART output, refreshed every two seconds. Ctrl-C closes
+the view and leaves the test running. The [viewer](../tools/linux_watch.py)
+reads only the event log. The bar and the time left take the cycle count of the
+[Verilator run](#linux-reaches-the-shell-in-verilator) as 100%. They are a guide
+and play no part in the verdict. To play back a finished log in 60 seconds, run
+`python3 tools/linux_watch.py <events.log> --replay 60`. Add `--lang ja` for
+Japanese labels.
 
 For a running native test, `python3 tools/linux_native.py --extend-to 864000`
 sets the **total** limit to ten days from the original start. The monitor

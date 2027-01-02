@@ -96,6 +96,7 @@ make linux-console
 | `make rtl-sbi` | OpenSBI と S モードのタイマー試験 | 24 時間 |
 | `make rtl-linux` | OpenSBI、Linux、PID 1、シェルのコマンド実行 | 72 時間 |
 | `make linux-status` | 両試験の実行位置と直近の端末出力を表示 | 読み取りのみ |
+| `make linux-watch` | native の試験の進み具合を全画面で表示 | 読み取りのみ |
 
 開始時に `SBI_RTL_SECONDS` または `LINUX_RTL_SECONDS` を指定できます。例えば `make rtl-linux LINUX_RTL_SECONDS=604800` で 1 週間に延長できます。別に 10 億サイクルの上限があります。命令ログの保存領域を確保してください。出力先は `build/cva6/sbi` と `build/cva6/linux` です。実行中に同じ試験を重ねて起動するとファイルが上書きされます。`python3 tools/linux_status.py --follow` で監視し、Ctrl-C で監視だけを終了できます。表示する時刻はログの更新時刻と上限の目安です。リセットから最初の端末出力まで時間がかかります。
 
@@ -173,5 +174,7 @@ kirimasim 0.7.6 の VM は、[SBI タイマー試験](#kirimasim-での-sbi-タ�
 ### 実行中のネイティブ試験を延長する
 
 `build/cva6/linux/inputs.json` の作成後に `make rtl-linux-native` を実行すると、準備済みの入力を照合し、`build/cva6/linux-native/` で独立したネイティブ試験を開始します。RAM とシードは共通で、シェルの応答確認用の番号は毎回変えます。既存の試験は上書きしません。初期上限はコンパイル込みで 7 日間です。開始時は `NATIVE_LINUX_SECONDS` で指定できます。空き容量が 25 GiB を下回るとネイティブ試験を停止します。進捗は `make linux-status` で確認できます。
+
+別のターミナルで `make linux-watch` を実行すると、進捗バー、速度、残り時間、到達した段階、UART の出力を 2 秒ごとに更新して表示します。Ctrl-C で閉じても試験は続きます。[表示処理](../tools/linux_watch.py)はイベントログだけを読みます。バーと残り時間は [Verilator の実行](#verilator-で-linux-のシェルまで完走)のサイクル数を 100% とした目安で、合否の判定には使いません。終わった実行のログは `python3 tools/linux_watch.py <events.log> --replay 60` で 60 秒に早送りして再生できます。`--lang ja` で日本語の表示になります。
 
 実行中に `python3 tools/linux_native.py --extend-to 864000` を実行すると、元の開始時刻から**通算 10 日間**に延長できます。CPU のリセットは不要です。上限の短縮は受け付けません。サイクル数の上限と、別に実行中の VM 版の試験は変わりません。
