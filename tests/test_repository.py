@@ -44,7 +44,8 @@ class RepositoryChecks(unittest.TestCase):
 
     def test_translation_pairs(self):
         for name in ("README", "AI_POLICY", "LICENSE", "docs/README", "docs/PLAN",
-                     "docs/ARCHITECTURE", "docs/FAQ", "docs/GLOSSARY", "docs/CI"):
+                     "docs/ARCHITECTURE", "docs/FAQ", "docs/GLOSSARY", "docs/CI",
+                     "docs/OPEN_SOURCE_TOOLS"):
             en = ROOT / f"{name}.md"
             ja = ROOT / f"{name}.ja.md"
             with self.subTest(document=name):
