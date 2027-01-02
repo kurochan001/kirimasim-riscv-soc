@@ -5,7 +5,7 @@
   "scope": "OpenSBI and the S-mode timer probe. Linux was not loaded.",
   "date": "2027-01-02",
   "host": "Apple M5 Max, macOS 27.3 arm64. Other workloads were running.",
-  "working_directory": "build/cva6/sbi",
+  "working_directory": "build/cva6/sbi-0.7.6-first",
   "reproduce": "make rtl-sbi",
   "simulator": "kirimasim 0.7.6 (commit 52ed108f77e2), built with AppleClang 21.0.0.21000101",
   "simulator_sha256": "bfe52792bc30dfcab2e8ab93fca12e5e3e334ea4e16479ae43e5d63122178098",

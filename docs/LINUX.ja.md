@@ -35,7 +35,7 @@ grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_com
 
 ## kirimasim での SBI タイマー試験
 
-**2027年1月2日、kirimasim 0.7.6 で `make rtl-sbi` が正常に終了しました。** OpenSBI から S モードの[試験プログラム](../firmware/linux/sbi.S)に移り、タイマー割り込みを 2 回処理して `SBI_TIMER_OK` を出力しました。この試験では Linux を読み込みません。[実行記録](results/linux-sbi-kirimasim.json) · [UART 出力の全文](results/linux-sbi-kirimasim-uart.txt)
+**2027年1月2日、kirimasim 0.7.6 で `make rtl-sbi` が正常に終了しました。** OpenSBI から S モードの[当時の試験プログラム](https://github.com/kurochan001/kirimasim-riscv-soc/blob/16c9ad06ec54c4bb19190c06b71c3af47c4e3ee0/firmware/linux/sbi.S)に移り、タイマー割り込みを 2 回処理して `SBI_TIMER_OK` を出力しました。この試験では Linux を読み込みません。[実行記録](results/linux-sbi-kirimasim.json) · [UART 出力の全文](results/linux-sbi-kirimasim-uart.txt)
 
 | M8 の条件 | 命令ログで確認した内容 |
 | --- | --- |
@@ -48,9 +48,11 @@ grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_com
 | 再設定後の保留解除 | 3 回の設定とも、直後に読んだ `sip` のタイマービットは 0 |
 | 通常処理への復帰 | 割り込みの前に通常のループを 16,178 回と 16,235 回、最後の復帰後に 1 回実行 |
 
-**M8 には未確認の条件が 1 つ残っています。** 計画では、割り込みのマスクの有無にかかわらず保留ビットが解除されることを求めています。試験プログラムによる再設定は、3 回とも S モードの割り込み全体を止め（`sstatus.SIE=0`）、タイマー割り込みは許可した（`sie.STIE=1`）状態でした。タイマー割り込みを個別にマスクした `sie.STIE=0` の場合は試していません。
+**M8 には未確認の条件が 1 つ残っています。** 計画では、割り込みのマスクの有無にかかわらず保留ビットが解除されることを求めています。この実行での再設定は、3 回とも S モードの割り込み全体を止め（`sstatus.SIE=0`）、タイマー割り込みは許可した（`sie.STIE=1`）状態でした。タイマー割り込みを個別にマスクした `sie.STIE=0` の場合は試していません。
 
-[Verilator の記録](results/linux-sbi-verilator.json)とは、確定した 3,770,629 命令の特権モード、アドレス、命令コードがすべて一致しました。UART の 2,866 バイト、タイマー割り込み線の変化 4 回、終了した 4,436,455 サイクルも一致しています。OpenSBI の起動中に出た例外 9 件は、CSR と semihosting の有無を調べる処理によるものです。
+この確認は、[現在の試験プログラム](../firmware/linux/sbi.S)に[追加しました](https://github.com/kurochan001/kirimasim-riscv-soc/commit/c8c38ca17fc449adbb6720c3a3ba47dfebbecb7c)。2 回の割り込みのあとにタイマー割り込みだけをマスクし、割り込みが入らずに保留ビットが立つことと、次の期限を設定すると消えることを検査します。QEMU と [Verilator](results/linux-sbi-verilator-masked.json) では `SBI_TIMER_OK` まで進みました。kirimasim では未確認です。
+
+合否は、試験プログラムの判定と上の表の命令ログで決めています。Verilator との比較は参考で、合否には使っていません。[Verilator の記録](results/linux-sbi-verilator.json)とは、確定した 3,770,629 命令の特権モード、アドレス、命令コードがすべて一致しました。UART の 2,866 バイト、タイマー割り込み線の変化 4 回、終了した 4,436,455 サイクルも一致しています。OpenSBI の起動中に出た例外 9 件は、CSR と semihosting の有無を調べる処理によるものです。
 
 Apple M5 Max で 4 状態の VM、シード 0 を使い、コンパイルを含む実時間は 9,803.4 秒（約 2 時間 43 分）でした。命令トレーサーの警告 1 件、成立しないアサーションのシーケンス 5 件、常に偽となる比較 1 件、表示書式 42 件の警告が出ています。
 
@@ -104,7 +106,7 @@ M7a のトラップベクタ選択の修正、4 状態 VM、シード 0 を使�
 
 kirimasim 用の入力ができたら `python3 tools/linux_diagnostic.py sbi` または `python3 tools/linux_diagnostic.py linux` で、同じ RAM と端末入力を別の作業場所にコピーしてハッシュを照合します。診断用の実行ファイルは共通なので 1 件ずつ実行します。`python3 tools/linux_status.py --verilator` で出力を確認できます。
 
-[Verilator 5.054 の記録](results/linux-sbi-verilator.json)では 4,327,879 サイクルで S モードの試験プログラムに入り、MTIP が 2 回立ち上がって解除されました。`SBI_TIMER_OK` を出力し、4,436,455 サイクルで最後の書き込み応答を確認しました。Linux の診断は 4,405,865 サイクルで S モードの `0x80200000` に入り、カーネルの初期メッセージを出力しました。これらは Verilator の測定値です。リセット時の数え方により、命令ログとテストベンチのカウンタに 1 サイクルの差があります。
+[Verilator 5.054 の記録](results/linux-sbi-verilator.json)では 4,327,879 サイクルで S モードの試験プログラムに入り、MTIP が 2 回立ち上がって解除されました。`SBI_TIMER_OK` を出力し、4,436,455 サイクルで最後の書き込み応答を確認しました。マスク時の確認を加えた[現在の試験プログラム](results/linux-sbi-verilator-masked.json)では MTIP が 3 回立ち上がり、4,491,947 サイクルで終了しました。Linux の診断は 4,405,865 サイクルで S モードの `0x80200000` に入り、カーネルの初期メッセージを出力しました。これらは Verilator の測定値です。リセット時の数え方により、命令ログとテストベンチのカウンタに 1 サイクルの差があります。
 
 ### Verilator で Linux のシェルまで完走
 
@@ -149,7 +151,7 @@ kirimasim 用の入力ができたら `python3 tools/linux_diagnostic.py sbi` �
 
 kirimasim 0.7.5 の速度は VM が毎秒約 230 サイクル、native がコンパイル込みで毎秒約 500 サイクルでした。いずれもほかの試験と並行して測った値です。この速度なら、VM の 72 時間で約 5,900 万サイクル、native の 7 日間で約 3 億サイクル進みます。Verilator では PID 1 の出力まで約 5 億 8,600 万サイクル、シェルの応答まで約 5 億 9,300 万サイクルかかりました。**同じサイクル数を kirimasim で進めるには、native で約 14 日、VM で約 30 日かかる計算で、どちらも既定の上限では足りません。**
 
-kirimasim 0.7.6 の VM は、[SBI タイマー試験](#kirimasim-での-sbi-タイマー試験)でコンパイルを含めて毎秒約 450 サイクルでした。この速度なら 72 時間で約 1 億 1,700 万サイクル進み、シェルの応答までは約 15 日です。ほかの処理も動いている Mac での値なので、0.7.5 との差がすべて版の違いによるとは限りません。0.7.6 の native は測っていません。
+kirimasim 0.7.6 の VM は、[SBI タイマー試験](#kirimasim-での-sbi-タイマー試験)でコンパイルを含めて毎秒約 450 サイクルでした。この速度なら 72 時間で約 1 億 1,700 万サイクル進み、シェルの応答までは約 15 日です。ほかの処理も動いている Mac での値なので、0.7.5 との差がすべて版の違いによるとは限りません。0.7.6 の native は測っていません。native の速度は [Issue #9](https://github.com/kurochan001/kirimasim-riscv-soc/issues/9) で測り直す予定です。
 
 native の命令ログは 440 万サイクルで約 730 MB でした。同じ割合なら、シェルの応答までに約 98 GB になります。
 

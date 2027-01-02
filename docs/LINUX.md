@@ -61,8 +61,9 @@ grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_com
 ## SBI timer probe in kirimasim
 
 **On January 2, 2027, `make rtl-sbi` completed in kirimasim 0.7.6.** OpenSBI
-entered the S-mode [probe](../firmware/linux/sbi.S), which handled two timer
-interrupts and printed `SBI_TIMER_OK`. This test does not load Linux. See the
+entered the S-mode [probe as it was then](https://github.com/kurochan001/kirimasim-riscv-soc/blob/16c9ad06ec54c4bb19190c06b71c3af47c4e3ee0/firmware/linux/sbi.S),
+which handled two timer interrupts and printed `SBI_TIMER_OK`.
+This test does not load Linux. See the
 [run record](results/linux-sbi-kirimasim.json) and the
 [full UART transcript](results/linux-sbi-kirimasim-uart.txt).
 
@@ -80,9 +81,17 @@ interrupts and printed `SBI_TIMER_OK`. This test does not load Linux. See the
 **One M8 condition remains unchecked.** The plan requires rearming to clear the
 pending bit with interrupts masked and unmasked. All three timer calls ran with
 S-mode interrupts disabled globally (`sstatus.SIE=0`) and the timer interrupt
-enabled (`sie.STIE=1`). The probe never masks the timer interrupt itself with
+enabled (`sie.STIE=1`). That run never masked the timer interrupt itself with
 `sie.STIE=0`.
 
+The [current probe](../firmware/linux/sbi.S) [adds this check](https://github.com/kurochan001/kirimasim-riscv-soc/commit/c8c38ca17fc449adbb6720c3a3ba47dfebbecb7c).
+After the second interrupt it masks only the timer, requires the pending bit to
+set without a trap and requires the next timer call to clear it. The new probe
+reached `SBI_TIMER_OK` in QEMU and [Verilator](results/linux-sbi-verilator-masked.json).
+It remains unverified in kirimasim.
+
+The verdict rests on the probe's own checks and the instruction trace evidence
+in the table. The Verilator comparison is additional and does not decide it.
 All 3,770,629 retired instructions match the
 [Verilator run](results/linux-sbi-verilator.json) in privilege mode, address and
 encoding. The 2,866 UART bytes, the four changes of the timer interrupt line and
@@ -194,7 +203,9 @@ output with `python3 tools/linux_status.py --verilator`.
 
 [Verilator 5.054](results/linux-sbi-verilator.json) executed the S payload at
 cycle 4,327,879. Two MTIP pulses preceded `SBI_TIMER_OK` and the final
-write acknowledgement at cycle 4,436,455. The Linux diagnostic entered
+write acknowledgement at cycle 4,436,455. The
+[current probe](results/linux-sbi-verilator-masked.json), which also masks the
+timer, produced three MTIP pulses and stopped at cycle 4,491,947. The Linux diagnostic entered
 S-mode at `0x80200000` at cycle 4,405,865 and printed its early kernel
 messages. These counts belong to Verilator. The tracer and testbench
 counters differ by one cycle at reset.
@@ -283,6 +294,8 @@ compilation in the [SBI timer probe](#sbi-timer-probe-in-kirimasim). At that rat
 72 hours covers about 117 million cycles and the shell exchange would take about
 15 days. Other work was running on the Mac, so the version may not account for
 the whole difference. Native mode in 0.7.6 has not been timed.
+[Issue #9](https://github.com/kurochan001/kirimasim-riscv-soc/issues/9) covers a
+new native measurement.
 
 The native instruction logs took about 730 MB for 4.4 million cycles. At the
 same density, reaching the end of the shell exchange would need about 98 GB.

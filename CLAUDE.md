@@ -1,12 +1,12 @@
 # kirimasim-riscv-soc 引き継ぎメモ
 
-2027-01-02（日本時間）時点。基準は [main の 4dea778](https://github.com/kurochan001/kirimasim-riscv-soc/commit/4dea778c7c480638c773c8510759f66cb26542a3)。この時点で GitHub と同期済み。ローカルの `make ci` は 69 件合格、GitHub Actions の CI と AI policy も成功。
+2027-01-02（日本時間）時点。基準は [main の c8c38ca](https://github.com/kurochan001/kirimasim-riscv-soc/commit/c8c38ca17fc449adbb6720c3a3ba47dfebbecb7c)。この時点で GitHub と同期済み。ローカルの `make ci` は 69 件合格、GitHub Actions の CI と AI policy も成功。
 
-**kirimasim 上の CVA6 で RV64 Linux の先頭命令まで確認し、依頼どおり停止した。OpenSBI のタイマー試験（M8）は kirimasim 0.7.6 で `SBI_TIMER_OK` まで完走した。** Linux と xv6 のシェル応答は共に kirimasim では未確認。長時間試験と QEMU は停止中。次の実行依頼までは保存ログを使う。実行先は手元の Mac で、別環境の ChatGPT 自動タスクは再開しない。
+**kirimasim 上の CVA6 で RV64 Linux の先頭命令まで確認し、依頼どおり停止した。OpenSBI のタイマー試験（M8）は kirimasim 0.7.6 で `SBI_TIMER_OK` まで完走した。** Linux と xv6 のシェル応答は共に kirimasim では未確認。この日の 12 時 22 分から、マスク時の確認を加えた M8 を `build/cva6/sbi/` で再実行している。`result.json` があれば終了済み。ほかの長時間試験と QEMU は停止中で、次の実行依頼までは保存ログを使う。実行先は手元の Mac で、別環境の ChatGPT 自動タスクは再開しない。
 
 ## 最初に確認すること
 
-[AI 開発方針の原文](AI_POLICY.md)（[日本語](AI_POLICY.ja.md)）、[開発計画](docs/PLAN.ja.md)、[README の起動画面](README.ja.md#64bit-linux-の起動状況)を参照。[Ibex / FreeRTOS の M0～M6](docs/IBEX.ja.md) と [CVA6 の M7a-1～7](docs/CVA6.ja.md) は実行記録あり。未完了の Issue は下記の 2 件。
+[AI 開発方針の原文](AI_POLICY.md)（[日本語](AI_POLICY.ja.md)）、[開発計画](docs/PLAN.ja.md)、[README の起動画面](README.ja.md#64bit-linux-の起動状況)を参照。[Ibex / FreeRTOS の M0～M6](docs/IBEX.ja.md) と [CVA6 の M7a-1～7](docs/CVA6.ja.md) は実行記録あり。未完了の Issue は下記の 3 件。
 
 この Mac ではリポジトリ直下で以下を実行できる。シミュレーションは起動しない。
 
@@ -31,7 +31,7 @@ make linux-status
 | kirimasim 0.7.5、native、4 状態、seed 0 | OpenSBI v1.10 の `mret` が 4,405,852 サイクル。4,405,866 サイクルで Linux 6.18.71 の先頭命令 `0x5a4d` が S モードの `0x80200000` で確定。引き渡し時は `a0=0`、`a1=0x82200000`、`satp=0`。 |
 | [kirimasim 0.7.6](docs/results/linux-sbi-kirimasim.json)、VM、4 状態、seed 0 | `make rtl-sbi` が 4,436,455 サイクルで正常終了。タイマー割り込み 2 回と `SBI_TIMER_OK` を確認。[命令ログとの照合](docs/LINUX.ja.md#kirimasim-での-sbi-タイマー試験)では Verilator と 3,770,629 命令が一致。実時間 9,803.4 秒。 |
 | [QEMU](docs/results/linux-qemu.json) | PID 1、BusyBox、`uname -m`、毎回変える番号への応答、次のプロンプトまで確認。README のシェル画面はこの環境で撮影した。kirimasim の図は OpenSBI の UART ログ抜粋。 |
-| Verilator | [専用試験](docs/results/linux-sbi-verilator.json)でタイマー割り込み 2 回と `SBI_TIMER_OK` を確認。[Linux の試験](docs/results/linux-verilator.json)は 585,885,466 サイクルで `LINUX_PID1_OK` を出力し、593,075,197 サイクルで[シェルの応答まで完走](docs/LINUX.ja.md#verilator-で-linux-のシェルまで完走)。 |
+| Verilator | [専用試験](docs/results/linux-sbi-verilator.json)でタイマー割り込み 2 回と `SBI_TIMER_OK` を確認。[マスク時の確認を加えた版](docs/results/linux-sbi-verilator-masked.json)も 4,491,947 サイクルで `SBI_TIMER_OK`。[Linux の試験](docs/results/linux-verilator.json)は 585,885,466 サイクルで `LINUX_PID1_OK` を出力し、593,075,197 サイクルで[シェルの応答まで完走](docs/LINUX.ja.md#verilator-で-linux-のシェルまで完走)。 |
 
 **Linux の試験では `mtime` を 10 クロックに 1 進める**（`CVA6_TIMER_DIV10`）。1 クロックに 1 進む以前の設定では、Verilator の Linux が 222,462,445 サイクル以降、[タイマー割り込みの処理だけで停止](docs/LINUX.ja.md#タイマー割り込みで-linux-の診断が停止)した。上の完走は 10 クロックに 1 の設定による。この設定での kirimasim の Linux 起動は未確認。SBI、M7a、xv6 の試験は 1 クロックに 1 のまま。
 
@@ -58,12 +58,16 @@ grep -E '^IO (tx|rx) ' build/cva6/xv6-shell/events.log
 
 再試験は `make m7b-shell`（既定 24 時間、600 万サイクル）。終了後は `make m7b-shell-check` で再判定できる。`init` が `sh` を起動し、`echo XV6_OK` の入力エコーに続いて独立行 `XV6_OK`、次のプロンプト、最後の UART 書き込み応答まで[検証](tools/xv6_shell_check.py)できたら #6 を閉じる。
 
+## [#9](https://github.com/kurochan001/kirimasim-riscv-soc/issues/9)　native の速度の再測定
+
+kirimasim の native の速度を測り直し、Linux のシェルまでの日数を見積もる。[kirimasim#486](https://github.com/kurochan001/kirimasim/issues/486) の修正が前提で、2027-01-02 14 時 48 分の時点では未解決。測定中はほかのシミュレーションを止める。Linux の長時間試験を始めるかどうかは、この結果を見て決める。
+
 ## 長時間試験を再実行する前に
 
 - kirimasim 0.7.6 は `build/kirimasim-0.7.6/kirimasim-0.7.6-macos-arm64/bin/kirimasim` にある。`../kirimasim/build/release/` は 0.7.5。0.7.6 の VM は毎秒約 450 サイクルで、Linux のシェルまで約 15 日の計算。0.7.6 の native は未測定。
 - 0.7.5 の速度では、VM の 72 時間で約 5,900 万サイクル、native の 7 日間で約 3 億サイクル。Verilator では PID 1 まで約 5 億 8,600 万サイクルかかったので、kirimasim では native で約 14 日、VM で約 30 日の計算になり、既定の上限では足りない。native の命令ログもシェルまでで約 98 GB になる見込み。[実行時間とログ容量の目安](docs/LINUX.ja.md#実行時間の目安)を確認する。
 - 既存の `build/cva6/{sbi,linux,linux-native,xv6-shell}/` に前回の入力・ログ・結果がある。対象のプロセスが停止済みであることを確認し、再実行する試験のディレクトリを別名で退避する。同じ試験の多重起動や `build/` の一括削除は避ける。
-- `make rtl-linux`（VM、既定 72 時間）は入力生成後に実行も開始する。`make rtl-linux-native`（既定 7 日）は既存の `build/cva6/linux/inputs.json` と対応ファイルを照合するため、**native だけを再試験する場合は `linux/` を残し、`linux-native/` のみを退避**する。今の `linux/` は 10 クロックに 1 の設定で作った入力だけで、kirimasim では未実行。以前の設定の記録は `linux-one-clock/` と `diagnostic/linux-one-clock/` にある。`sbi/` は 0.7.6 の結果、`sbi-0.7.5/` は途中で停止した 0.7.5 の記録。native は空き容量が 25 GiB を下回ると停止する。
+- `make rtl-linux`（VM、既定 72 時間）は入力生成後に実行も開始する。`make rtl-linux-native`（既定 7 日）は既存の `build/cva6/linux/inputs.json` と対応ファイルを照合するため、**native だけを再試験する場合は `linux/` を残し、`linux-native/` のみを退避**する。今の `linux/` は 10 クロックに 1 の設定で作った入力だけで、kirimasim では未実行。以前の設定の記録は `linux-one-clock/` と `diagnostic/linux-one-clock/` にある。`sbi/` はマスク時の確認を加えた 0.7.6 の実行、`sbi-0.7.6-first/` は追加前に完走した記録、`sbi-0.7.5/` は途中で停止した 0.7.5 の記録。Verilator の追加前の記録は `diagnostic/sbi-first/` にある。native は空き容量が 25 GiB を下回ると停止する。
 - [native の起動処理](tools/linux_native.py)はリセットからシェルまで進む。前回のカーネル入口での停止には別の監視処理を使った。`--extend-to` は実行中の期限延長専用。進捗は `"$PYTHON" tools/linux_status.py --follow` で確認できる。
 - 測定時は CPU 構成、各リビジョン、イメージのハッシュ、実行設定、サイクル、実時間、最後に確認した事象、未確認項目を残す。QEMU、Verilator、kirimasim の結果を分ける。
 - 商用 EDA とその出力は使用しない。実装セッションに GPL/LGPL ソースや非公開情報を持ち込まない。AI 支援を受けたコミットには実際のツール名とモデルの版を `Assisted-by: <tool>:<model and version>` 形式で記載する。AI 名義の `Co-Authored-By` は使わない。
