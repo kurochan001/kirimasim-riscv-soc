@@ -44,11 +44,11 @@ We verified Ibex M0–M6 and CVA6 M7a-1 through M7a-7 in kirimasim. On Ibex, Fre
 
 ### 64-bit Linux boot progress
 
-**The OpenSBI timer probe (M8) printed `SBI_TIMER_OK` on CVA6 in kirimasim 0.7.6.** It took two timer interrupts and returned to the interrupted code each time.
+**The OpenSBI timer probe (M8) printed `SBI_TIMER_OK` on CVA6 in kirimasim 0.7.6.** It took two timer interrupts and returned to the interrupted code each time. Setting a new deadline also cleared the pending bit while the timer interrupt was masked.
 
 <img src="docs/images/kirimasim-rv64-sbi-timer.png" width="640" alt="Excerpt of the kirimasim 0.7.6 UART output showing the OpenSBI v1.10 banner, SBI 3.0, next address 0x80200000 in S-mode and a final SBI_TIMER_OK">
 
-This image renders an excerpt from the [saved UART output](docs/results/linux-sbi-kirimasim-uart.txt) in a terminal style. The run did not load Linux. [What was checked and what remains](docs/LINUX.md#sbi-timer-probe-in-kirimasim) · [Run record](docs/results/linux-sbi-kirimasim.json)
+This image renders an excerpt from the [saved UART output](docs/results/linux-sbi-kirimasim-uart.txt) in a terminal style. The run did not load Linux. [What was checked](docs/LINUX.md#sbi-timer-probe-in-kirimasim) · [Run record](docs/results/linux-sbi-kirimasim.json)
 
 Linux itself has reached the following stages.
 
@@ -80,7 +80,7 @@ CI checks links in both languages, the license, the AI policy, milestones and th
 
 ## Dependencies
 
-Colors show what has been verified in kirimasim. Green stages are verified, brown stages are partly verified and the gray dashed stage is not verified yet. Still open are the shell response for M7b, clearing the pending bit while the timer interrupt itself is masked for M8 and everything from kernel initialization to PID 1 for M9. QEMU and Verilator results are not counted.
+Colors show what has been verified in kirimasim. Green stages are verified, brown stages are partly verified and the gray dashed stage is not verified yet. Still open are the shell response for M7b and everything from kernel initialization to PID 1 for M9. QEMU and Verilator results are not counted.
 
 ```mermaid
 flowchart TD
@@ -89,14 +89,14 @@ flowchart TD
     I --> R["M7a-1 to 2 · Minimal RV64 and first timing<br/>✓ verified"]
     R --> C["M7a-3 to 7 · Shared RV64 platform and repeat timing<br/>✓ verified"]
     C --> X["M7b · xv6<br/>partly verified"]
-    C --> S["M8 · OpenSBI<br/>partly verified"]
+    C --> S["M8 · OpenSBI<br/>✓ verified"]
     S --> K["M9 · Linux kernel<br/>partly verified"]
     K --> B["M10 · BusyBox shell<br/>not verified"]
     classDef done fill:#276749,stroke:#1c4532,color:#ffffff
     classDef partial fill:#975a16,stroke:#5f370e,color:#ffffff
     classDef todo fill:#4a5568,stroke:#a0aec0,color:#ffffff,stroke-dasharray:5 3
-    class I,F,V,R,C done
-    class X,S,K partial
+    class I,F,V,R,C,S done
+    class X,K partial
     class B todo
 ```
 

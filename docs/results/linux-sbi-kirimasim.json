@@ -5,7 +5,7 @@
   "scope": "OpenSBI and the S-mode timer probe. Linux was not loaded.",
   "date": "2027-01-02",
   "host": "Apple M5 Max, macOS 27.3 arm64. Other workloads were running.",
-  "working_directory": "build/cva6/sbi-0.7.6-first",
+  "working_directory": "build/cva6/sbi",
   "reproduce": "make rtl-sbi",
   "simulator": "kirimasim 0.7.6 (commit 52ed108f77e2), built with AppleClang 21.0.0.21000101",
   "simulator_sha256": "bfe52792bc30dfcab2e8ab93fca12e5e3e334ea4e16479ae43e5d63122178098",
@@ -29,19 +29,23 @@
   ],
   "returncode": 0,
   "host_timeout": false,
-  "wall_seconds": 9803.394,
-  "max_rss_bytes": 1722122240,
-  "cycles_per_second_including_compile": 452.5,
+  "wall_seconds": 13359.2627,
+  "max_rss_bytes": 1722236928,
+  "cycles_per_second_including_compile": 336.2,
   "cycle_note": "MTIP, UART and stop cycles come from the testbench. Instruction cycles come from trace_hart_0.log. The two counters differ by one cycle at reset.",
   "cycles": {
     "first_uart_byte": 1718171,
     "payload": 4327880,
     "MTIP_first_rise": 4381182,
     "handler_first": 4382182,
-    "MTIP_second_rise": 4433440,
+    "MTIP_second_rise": 4433438,
     "handler_second": 4434298,
-    "return_to_normal_code": 4436091,
-    "stop": 4436455
+    "return_to_normal_code": 4436093,
+    "timer_masked": 4436122,
+    "MTIP_third_rise": 4486646,
+    "masked_pending_read": 4487940,
+    "masked_rearm_sip_read": 4490443,
+    "stop": 4491947
   },
   "probe": {
     "entry": {
@@ -60,14 +64,14 @@
       {
         "deadline": "0x10042d9fe",
         "scause": "0x8000000000000005",
-        "time_in_handler": "0x10042dfda",
+        "time_in_handler": "0x10042dfdc",
         "normal_loop_count": 16178
       },
       {
-        "deadline": "0x10043a620",
+        "deadline": "0x10043a61e",
         "scause": "0x8000000000000005",
         "time_in_handler": "0x10043ab62",
-        "normal_loop_count": 16235
+        "normal_loop_count": 16239
       }
     ],
     "rearms": [
@@ -75,41 +79,71 @@
         "cycle_sip_read": 4332623,
         "sip_STIP": 0,
         "sstatus_SIE": 0,
-        "sie_STIE": 1
+        "sie_STIE": 1,
+        "sip_STIP_before": null
       },
       {
-        "cycle_sip_read": 4384722,
+        "cycle_sip_read": 4384708,
         "sip_STIP": 0,
         "sstatus_SIE": 0,
-        "sie_STIE": 1
+        "sie_STIE": 1,
+        "sip_STIP_before": "interrupt taken"
       },
       {
-        "cycle_sip_read": 4436073,
+        "cycle_sip_read": 4436075,
         "sip_STIP": 0,
         "sstatus_SIE": 0,
-        "sie_STIE": 1
+        "sie_STIE": 1,
+        "sip_STIP_before": "interrupt taken"
+      },
+      {
+        "cycle_sip_read": 4438029,
+        "sip_STIP": 0,
+        "sstatus_SIE": 0,
+        "sie_STIE": 0,
+        "sip_STIP_before": 0
+      },
+      {
+        "cycle_sip_read": 4490443,
+        "sip_STIP": 0,
+        "sstatus_SIE": 1,
+        "sie_STIE": 0,
+        "sip_STIP_before": 1
+      },
+      {
+        "cycle_sip_read": 4491589,
+        "sip_STIP": 0,
+        "sstatus_SIE": 1,
+        "sie_STIE": 0,
+        "sip_STIP_before": 0
       }
     ],
     "after_last_return": {
       "normal_loop_count": 1,
       "sip_STIP": 0
+    },
+    "masked_timer": {
+      "sie_STIE": 0,
+      "sstatus_SIE": 1,
+      "deadline": "0x1004475f6",
+      "sip_STIP_after_deadline": 1,
+      "time_after_pending": "0x100447cf6",
+      "supervisor_timer_interrupts_while_masked": 0,
+      "sip_STIP_after_rearm": 0
     }
   },
   "traps": {
     "opensbi_start": "Eight illegal instructions from CSR probes (scountovf, mtopi, stimecmp, mstateen0, sstateen0, mcyclecfg, tselect, time) and one ebreak from the semihosting probe.",
-    "probe": "Six emulated rdtime reads, four SBI calls, two machine and two supervisor timer interrupts."
+    "probe": "76 emulated rdtime reads, seven SBI calls (one version query, six timer calls), three machine and two supervisor timer interrupts."
   },
   "verilator_comparison": {
-    "retired_instructions": 3770629,
+    "retired_instructions": 3801355,
     "differences_in_privilege_pc_encoding": 0,
     "uart_bytes": 2866,
     "uart_and_MTIP_events_equal": true,
     "stop_cycle_equal": true,
-    "record": "docs/results/linux-sbi-verilator.json"
+    "record": "docs/results/linux-sbi-verilator-masked.json"
   },
-  "not_checked": [
-    "Rearming while sie.STIE is clear. The probe keeps it set."
-  ],
   "boot": {
     "archive_sha256": "3b7a5e78c65f751c38a37e4b97b2cf79ad9cd72bbcd8796a06fbecf335368c79",
     "flags": [
@@ -128,18 +162,18 @@
     ],
     "inputs": {
       "firmware/linux/reset.S": "b1b19022306739470778ba0792ffd1e929cfdc14490501489f0da0d995471f6d",
-      "firmware/linux/sbi.S": "01fb42989e9d8a74ffad12c9b245168c40381390e3f05ee61b3efc2c606b3cb1",
+      "firmware/linux/sbi.S": "6246d47386caecd652b298853864f5107eafe578a18e1d8b9d8379269dfdc172",
       "firmware/linux/virt.dts": "ba8993f58881057bc25fcbb192076637fa7dbe9668b3b204d9cc748a1dddff77",
       "tools/linux_boot.py": "78e5f2d1f7f9d2ce447ae2a29d1edf29fd569529c1de7abbb41006284b888b96"
     },
     "opensbi": "https://codeload.github.com/riscv-software-src/opensbi/tar.gz/fe80d69f84c27748957a0d1efc7a10239ce6a2f6",
     "outputs": {
-      "build/linux/sbi-test/firmware.bin": "8ad9109c0bb1fe6c785f321ca6ca7450223a22c0dbd11e0f9272a67ff0d65dd8",
+      "build/linux/sbi-test/firmware.bin": "fbad2dc6b197b57e25ee772c263e5f9a87cf8ff82ea696b6b5f6e9236ce3a886",
       "build/linux/sbi-test/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
       "build/linux/sbi-test/virt.dtb": "34d4b0ddd968664a1c9aafacde6a4e041d0e790fe5e7fcd504be781ce78c0edf"
     },
-    "payload_sha256": "3fbab431f9c7f4b01a2e4c35985f5a6d81d0a047c3ab80649057b128bfcf727a",
-    "payload_span": 392,
+    "payload_sha256": "eb7ef15b9a2106cf51d40523313d3489fa0284f009bbc0479714fdcbd019a0c4",
+    "payload_span": 496,
     "regions": {
       "firmware.bin": "0x80000000",
       "reset.bin": "0x82100000",
@@ -157,7 +191,7 @@
     "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
     "build/cva6/sbi/commands.hex": "c50718f4f11455951654fa9f73972527baa9ab61e411a89e381185d116c4d6f0",
     "build/cva6/sbi/csr_vector_mux.sv": "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b",
-    "build/cva6/sbi/ram.hex": "ade4fee7ac432994914edc15f357a90d5c9ed9a19c0822ab9d4aa0c37efa7830",
+    "build/cva6/sbi/ram.hex": "3b2b855067f3f025ae36d439eef36eabc2ec3380f48dea8878abaca377ef8bba",
     "build/cva6/sbi/vector_mux.f": "661c295e1bcf9cea38a817cbd921dbd2f4f9d7fc22429df20eff65b80e738fec",
     "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
     "sim/cva6/config.svh": "99e68a890d821f995a1bad0d64d15549e5726e4a4350e49709495aac20871b4a",
@@ -176,9 +210,10 @@
     "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
   },
   "outputs": {
-    "events.log": "bc311d696d9dd8f7fc4172c85deaad5e2893a8dce41bc0aab1a4ab234f8fcffe",
-    "stderr.log": "5cd45c0b806b76b2fbcc86cb9824cb55bb24596d89f2915b2484513bcc6e542c",
-    "trace_hart_0_commit.log": "561bb4552ddfc2c369b17e40b56f28d3fec940d84b1ac795f51d3405f1304de3",
-    "trace_hart_0.log": "067df9086970828fb1827748a566515421ccc00903643625cca4ecf3747b17c5"
-  }
+    "events.log": "5330eebb5083e7a71b1be7c7b301e91e34e6dfbde08a849303de342ae753dd6d",
+    "stderr.log": "756bdb7fec2c9ed08aefd7445c82e26159029e8d9ea5328e7eea559bd540bb66",
+    "trace_hart_0_commit.log": "9fe668f4995d11365b369c8dea82324224487f9668eeb928090d093867846131",
+    "trace_hart_0.log": "2097aaa73012d82407b7a9bfc8303d39b9f9b48c5d92a0182e473b5a8ea9c985"
+  },
+  "earlier_run": "The first 0.7.6 run used the probe without the masked check. It stopped at cycle 4,436,455 after 9,803.394 s (452.5 cycles/s). Record: docs/results/linux-sbi-kirimasim.json at commit 1b6c181."
 }

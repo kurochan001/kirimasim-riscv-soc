@@ -44,11 +44,11 @@ Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。Ibex �
 
 ### 64bit Linux の起動状況
 
-**kirimasim 0.7.6 で、CVA6 と OpenSBI のタイマー試験（M8）が `SBI_TIMER_OK` を出力しました。** タイマー割り込みを 2 回受け、どちらも元の処理に戻っています。
+**kirimasim 0.7.6 で、CVA6 と OpenSBI のタイマー試験（M8）が `SBI_TIMER_OK` を出力しました。** タイマー割り込みを 2 回受け、どちらも元の処理に戻っています。割り込みをマスクしたまま次の期限を設定しても、保留が解除されることを確認しました。
 
 <img src="docs/images/kirimasim-rv64-sbi-timer.png" width="640" alt="kirimasim 0.7.6 の UART 出力の抜粋。OpenSBI v1.10 のロゴ、SBI 3.0、移行先 0x80200000 と S モードに続き、最後に SBI_TIMER_OK を表示">
 
-保存した [UART 出力](docs/results/linux-sbi-kirimasim-uart.txt)の抜粋を端末風に描画した画像です。Linux は読み込んでいません。[確認した内容と残りの条件](docs/LINUX.ja.md#kirimasim-での-sbi-タイマー試験) · [実行記録](docs/results/linux-sbi-kirimasim.json)
+保存した [UART 出力](docs/results/linux-sbi-kirimasim-uart.txt)の抜粋を端末風に描画した画像です。Linux は読み込んでいません。[確認した内容](docs/LINUX.ja.md#kirimasim-での-sbi-タイマー試験) · [実行記録](docs/results/linux-sbi-kirimasim.json)
 
 Linux の起動は、次の段階まで確認しています。
 
@@ -80,7 +80,7 @@ python3 tools/local_ci.py
 
 ## 工程の依存関係
 
-色は kirimasim での確認状況を表します。緑は確認済み、茶色は一部だけ確認、灰色の破線は未確認です。残っている確認は、M7b がシェルの応答、M8 がタイマー割り込みを個別にマスクした場合の保留解除、M9 がカーネルの初期化から PID 1 の起動までです。QEMU と Verilator の結果は含みません。
+色は kirimasim での確認状況を表します。緑は確認済み、茶色は一部だけ確認、灰色の破線は未確認です。残っている確認は、M7b がシェルの応答、M9 がカーネルの初期化から PID 1 の起動までです。QEMU と Verilator の結果は含みません。
 
 ```mermaid
 flowchart TD
@@ -89,14 +89,14 @@ flowchart TD
     I --> R["M7a-1〜2 · RV64 最小構成と初回測定<br/>✓ 確認済み"]
     R --> C["M7a-3〜7 · RV64 共通基盤と再測定<br/>✓ 確認済み"]
     C --> X["M7b · xv6<br/>一部確認"]
-    C --> S["M8 · OpenSBI<br/>一部確認"]
+    C --> S["M8 · OpenSBI<br/>✓ 確認済み"]
     S --> K["M9 · Linux kernel<br/>一部確認"]
     K --> B["M10 · BusyBox shell<br/>未確認"]
     classDef done fill:#276749,stroke:#1c4532,color:#ffffff
     classDef partial fill:#975a16,stroke:#5f370e,color:#ffffff
     classDef todo fill:#4a5568,stroke:#a0aec0,color:#ffffff,stroke-dasharray:5 3
-    class I,F,V,R,C done
-    class X,S,K partial
+    class I,F,V,R,C,S done
+    class X,K partial
     class B todo
 ```
 

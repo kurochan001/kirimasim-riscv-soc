@@ -89,7 +89,7 @@ After `init` starts `sh`, send `echo XV6_OK` over UART. Check for a separate lin
 
 ## Linux
 
-The [January 1, 2027 run](LINUX.md#kernel-entry-in-kirimasim) traced the handoff from OpenSBI to the first Linux instruction in kirimasim. The [M8 timer probe](LINUX.md#sbi-timer-probe-in-kirimasim) has also reached `SBI_TIMER_OK` in kirimasim. Clearing the pending bit while the timer interrupt itself is masked (M8), the M9 PID 1 checks and the M10 shell exchange still need verification in kirimasim.
+The [January 1, 2027 run](LINUX.md#kernel-entry-in-kirimasim) traced the handoff from OpenSBI to the first Linux instruction in kirimasim. The [M8 timer probe](LINUX.md#sbi-timer-probe-in-kirimasim) has also reached `SBI_TIMER_OK` in kirimasim and covered the M8 conditions below. The M9 PID 1 checks and the M10 shell exchange still need verification in kirimasim.
 
 The [upstream CVA6 Linux guide](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/tutorials/software/linux.md) targets FPGAs. For simulation, preload RAM before releasing reset and run the entire boot sequence on the CPU RTL. Start with one hart and a minimal system that needs neither an SD card nor U-Boot.
 

@@ -89,7 +89,7 @@ UART に 1 バイト、PLIC に割り込み 1 件を用意し、それぞれ分�
 
 ## Linux
 
-[2027年1月1日の実行記録](LINUX.ja.md#kirimasim-でのカーネル実行開始)では、kirimasim で OpenSBI から Linux の先頭命令まで確認しました。[M8 のタイマー試験](LINUX.ja.md#kirimasim-での-sbi-タイマー試験)も kirimasim で `SBI_TIMER_OK` まで進みました。M8 のうちタイマー割り込みを個別にマスクした場合の保留解除と、M9 の PID 1、M10 のシェルは引き続き kirimasim での検証が必要です。
+[2027年1月1日の実行記録](LINUX.ja.md#kirimasim-でのカーネル実行開始)では、kirimasim で OpenSBI から Linux の先頭命令まで確認しました。[M8 のタイマー試験](LINUX.ja.md#kirimasim-での-sbi-タイマー試験)も kirimasim で `SBI_TIMER_OK` まで進み、下記の M8 の条件を確認しました。M9 の PID 1 と M10 のシェルは引き続き kirimasim での検証が必要です。
 
 [上流 CVA6 の Linux 手順](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/tutorials/software/linux.md)は FPGA 向けです。本プロジェクトでは、シミュレーション開始前に RAM にイメージを配置し、リセット解除から CPU の RTL でブート処理を実行します。初回は SD カードや U-Boot を使わず、単一 hart で動く最小構成にします。
 

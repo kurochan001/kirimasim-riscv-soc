@@ -34,7 +34,7 @@ because the process exited with code `-15`. The run recorded
 Kernel initialization, the `LINUX_PID1_OK` marker
 from PID 1 and the shell exchange remain unverified in kirimasim. The
 supervisor timer has a [separate probe](#sbi-timer-probe-in-kirimasim). The
-[M8–M10 checks](PLAN.md#linux) need further evidence.
+[M9 and M10 checks](PLAN.md#linux) need further evidence.
 
 ### Run settings and warnings
 
@@ -61,8 +61,9 @@ grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_com
 ## SBI timer probe in kirimasim
 
 **On January 2, 2027, `make rtl-sbi` completed in kirimasim 0.7.6.** OpenSBI
-entered the S-mode [probe as it was then](https://github.com/kurochan001/kirimasim-riscv-soc/blob/16c9ad06ec54c4bb19190c06b71c3af47c4e3ee0/firmware/linux/sbi.S),
-which handled two timer interrupts and printed `SBI_TIMER_OK`.
+entered the S-mode [probe](../firmware/linux/sbi.S), which handled two timer
+interrupts, checked rearming with the timer masked and printed `SBI_TIMER_OK`.
+The table covers every [M8 condition in the plan](PLAN.md#m8--from-opensbi-to-supervisor-mode).
 This test does not load Linux. See the
 [run record](results/linux-sbi-kirimasim.json) and the
 [full UART transcript](results/linux-sbi-kirimasim-uart.txt).
@@ -73,33 +74,30 @@ This test does not load Linux. See the
 | DTB read | The first four bytes match the DTB magic number |
 | SBI version | `0x03000000` (3.0) |
 | Time advances | Two consecutive `rdtime` reads, emulated by OpenSBI, returned `0x10042105c` and `0x100421396` |
-| First interrupt | Deadline `0x10042d9fe`, time in the handler `0x10042dfda` |
-| Second interrupt | Deadline `0x10043a620`, time in the handler `0x10043ab62` |
-| Pending bit cleared | The timer bit in `sip` read 0 right after each of the three timer calls |
-| Return to normal code | The normal loop ran 16,178 and 16,235 times before the interrupts and once after the last return |
+| First interrupt | Deadline `0x10042d9fe`, time in the handler `0x10042dfdc` |
+| Second interrupt | Deadline `0x10043a61e`, time in the handler `0x10043ab62` |
+| Pending bit cleared | The timer bit in `sip` read 0 right after each of the six timer calls |
+| Timer masked | After the deadline `0x1004475f6` the timer bit in `sip` read 1 and S-mode took no interrupt. The next timer call cleared the bit |
+| Return to normal code | The normal loop ran 16,178 and 16,239 times before the interrupts and once after the last return |
 
-**One M8 condition remains unchecked.** The plan requires rearming to clear the
-pending bit with interrupts masked and unmasked. All three timer calls ran with
+The timer calls covered different interrupt masks. The first three ran with
 S-mode interrupts disabled globally (`sstatus.SIE=0`) and the timer interrupt
-enabled (`sie.STIE=1`). That run never masked the timer interrupt itself with
-`sie.STIE=0`.
-
-The [current probe](../firmware/linux/sbi.S) [adds this check](https://github.com/kurochan001/kirimasim-riscv-soc/commit/c8c38ca17fc449adbb6720c3a3ba47dfebbecb7c).
-After the second interrupt it masks only the timer, requires the pending bit to
-set without a trap and requires the next timer call to clear it. The new probe
-reached `SBI_TIMER_OK` in QEMU and [Verilator](results/linux-sbi-verilator-masked.json).
-It remains unverified in kirimasim.
+enabled (`sie.STIE=1`). The other three ran with the timer interrupt itself
+masked (`sie.STIE=0`).
 
 The verdict rests on the probe's own checks and the instruction trace evidence
 in the table. The Verilator comparison is additional and does not decide it.
-All 3,770,629 retired instructions match the
-[Verilator run](results/linux-sbi-verilator.json) in privilege mode, address and
-encoding. The 2,866 UART bytes, the four changes of the timer interrupt line and
-the final cycle, 4,436,455, also match. OpenSBI raised nine exceptions at startup
+All 3,801,355 retired instructions match the
+[Verilator run](results/linux-sbi-verilator-masked.json) in privilege mode, address and
+encoding. The 2,866 UART bytes, the six changes of the timer interrupt line and
+the final cycle, 4,491,947, also match. OpenSBI raised nine exceptions at startup
 while probing for CSRs and semihosting.
 
 The run used the four-state VM with seed 0 on an Apple M5 Max. Wall time
-including compilation was 9,803.4 seconds (about 2 h 43 min). The warnings
+including compilation was 13,359.3 seconds (about 3 h 43 min). An
+[earlier run that day](https://github.com/kurochan001/kirimasim-riscv-soc/blob/1b6c1810cb14a0a75cb757e86de162c49fcec6f4/docs/results/linux-sbi-kirimasim.json),
+before the masked check was added, covered 4,436,455 cycles in 9,803.4 seconds.
+Other work was running during both. The warnings
 covered one instruction tracer queue, five assertion sequences that cannot
 match, one comparison that is always false and 42 format flags.
 
@@ -289,10 +287,10 @@ cycles and seven days in native mode about 300 million. Verilator needed about
 exchange. **Covering the same cycles in kirimasim would take about 14 days in
 native mode or 30 days in the VM, so neither default limit is enough.**
 
-The VM in kirimasim 0.7.6 averaged about 450 cycles per second including
-compilation in the [SBI timer probe](#sbi-timer-probe-in-kirimasim). At that rate
-72 hours covers about 117 million cycles and the shell exchange would take about
-15 days. Other work was running on the Mac, so the version may not account for
+The VM in kirimasim 0.7.6 averaged about 450 and 340 cycles per second including
+compilation in two runs of the [SBI timer probe](#sbi-timer-probe-in-kirimasim).
+At those rates 72 hours covers about 87 to 117 million cycles and the shell
+exchange would take about 15 to 20 days. Other work was running on the Mac, so the version may not account for
 the whole difference. Native mode in 0.7.6 has not been timed.
 [Issue #9](https://github.com/kurochan001/kirimasim-riscv-soc/issues/9) covers a
 new native measurement.
