@@ -43,7 +43,7 @@ grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_com
 
 ### 次の検証と合格条件
 
-1. **M8**　`make rtl-sbi`（VM、既定上限 24 時間）。[試験プログラム](firmware/linux/sbi.S)と `build/cva6/sbi/` のログで DTB、SBI 版、時刻の進行、割り込み 2 回、再設定後の保留解除と通常処理への復帰を照合し、UART の `SBI_TIMER_OK` を確認する。ここまでは 0.7.6 で確認済み。計画にある「マスクの有無にかかわらず保留ビットが解除されること」のうち、`sie.STIE=0` の場合は試験プログラムに含まれず未確認。
+1. **M8**　`make rtl-sbi`（VM、既定上限 24 時間）。[試験プログラム](firmware/linux/sbi.S)と `build/cva6/sbi/` のログで DTB、SBI 版、時刻の進行、割り込み 2 回、再設定後の保留解除と通常処理への復帰を照合し、UART の `SBI_TIMER_OK` を確認する。ここまでは 0.7.6 で確認済み。計画にある「マスクの有無にかかわらず保留ビットが解除されること」のうち、`sie.STIE=0` の場合は kirimasim では未確認。この確認を加えた試験プログラムは QEMU と Verilator では `SBI_TIMER_OK` まで進んだ。
 2. **M9**　[Linux の試験手順](docs/LINUX.ja.md)に沿い、早期コンソール、Sv39、通常 UART、タイマー、U モードの [PID 1](firmware/linux/init.c) による `LINUX_PID1_OK` を順に確認する。現状は DTB 経由の外部 initramfs。計画の組み込み方式は未検証。
 3. **M10**　`uname -m` に対する独立行 `riscv64` と、毎回変える番号を含む `SOC_OK_<番号>` の完全一致行、各応答後のプロンプトを確認する。入力エコーは除外し、再ビルド後もリセットから連続実行で再現する。[判定処理](tools/linux_rtl.py)と[計画の全条件](docs/PLAN.ja.md#linux)を照合してから #7 を閉じる。
 

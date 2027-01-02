@@ -41,6 +41,30 @@ normal:
     csrr t0, sip
     andi t0, t0, 32
     bnez t0, fail
+    /* Mask only the timer. The handler fails on a third interrupt. */
+    li t0, 32
+    csrc sie, t0
+    call schedule
+    csrsi sstatus, 2
+    li t1, 500000
+    add s7, s2, t1
+masked:
+    csrr t0, sip
+    andi t0, t0, 32
+    bnez t0, rearm
+    rdtime t0
+    bleu t0, s7, masked
+    j fail
+rearm:
+    rdtime t0
+    bltu t0, s2, fail
+    csrr t0, sie
+    andi t0, t0, 32
+    bnez t0, fail
+    call schedule
+    li a0, -1
+    call set_timer
+    csrci sstatus, 2
     la s6, success
     j print
 schedule:
@@ -93,3 +117,4 @@ print:
 2:  j 2b
 success: .asciz "\nSBI_TIMER_OK\n"
 failed: .asciz "\nSBI_TIMER_FAIL\n"
+.balign 8

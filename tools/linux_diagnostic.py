@@ -62,7 +62,7 @@ def check(name):
     events = (work / "events.log").read_text().splitlines()
     timer = [s.split()[1:3] for s in events if s.startswith("MTIP ")]
     if name == "sbi":
-        require([v for _, v in timer] == ["1", "0", "1", "0"], "missing timer edges")
+        require([v for _, v in timer] == ["1", "0"] * 3, "missing timer edges")
     points = {}
     with (work / "trace_hart_0.dasm").open() as trace:
         for label, prefix in [("reset", "0x82100000 M "), ("OpenSBI", "0x80000000 M "),
