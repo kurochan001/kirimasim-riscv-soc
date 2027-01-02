@@ -44,6 +44,14 @@ We verified Ibex M0–M6 and CVA6 M7a-1 through M7a-7 in kirimasim. On Ibex, Fre
 
 ### 64-bit Linux boot progress
 
+**The OpenSBI timer probe (M8) printed `SBI_TIMER_OK` on CVA6 in kirimasim 0.7.6.** It took two timer interrupts and returned to the interrupted code each time.
+
+<img src="docs/images/kirimasim-rv64-sbi-timer.png" width="640" alt="Excerpt of the kirimasim 0.7.6 UART output showing the OpenSBI v1.10 banner, SBI 3.0, next address 0x80200000 in S-mode and a final SBI_TIMER_OK">
+
+This image renders an excerpt from the [saved UART output](docs/results/linux-sbi-kirimasim-uart.txt) in a terminal style. The run did not load Linux. [What was checked and what remains](docs/LINUX.md#sbi-timer-probe-in-kirimasim) · [Run record](docs/results/linux-sbi-kirimasim.json)
+
+Linux itself has reached the following stages.
+
 | kirimasim · Kernel entry on CVA6 RTL | QEMU · Commands in the BusyBox shell |
 | --- | --- |
 | ![kirimasim UART excerpt showing OpenSBI v1.10 announcing 0x80200000 and S-mode](docs/images/kirimasim-rv64-opensbi.svg) | ![QEMU console showing the BusyBox shell reporting riscv64, Linux 6.18.71-0-lts and PID 1, followed by SOC_OK_786632 and a fresh prompt](docs/images/qemu-rv64-linux-shell.png) |

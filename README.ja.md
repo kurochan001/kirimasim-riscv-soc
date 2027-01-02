@@ -44,6 +44,14 @@ Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。Ibex �
 
 ### 64bit Linux の起動状況
 
+**kirimasim 0.7.6 で、CVA6 と OpenSBI のタイマー試験（M8）が `SBI_TIMER_OK` を出力しました。** タイマー割り込みを 2 回受け、どちらも元の処理に戻っています。
+
+<img src="docs/images/kirimasim-rv64-sbi-timer.png" width="640" alt="kirimasim 0.7.6 の UART 出力の抜粋。OpenSBI v1.10 のロゴ、SBI 3.0、移行先 0x80200000 と S モードに続き、最後に SBI_TIMER_OK を表示">
+
+保存した [UART 出力](docs/results/linux-sbi-kirimasim-uart.txt)の抜粋を端末風に描画した画像です。Linux は読み込んでいません。[確認した内容と残りの条件](docs/LINUX.ja.md#kirimasim-での-sbi-タイマー試験) · [実行記録](docs/results/linux-sbi-kirimasim.json)
+
+Linux の起動は、次の段階まで確認しています。
+
 | kirimasim · CVA6 RTL でカーネルの実行開始 | QEMU · BusyBox シェルでコマンド実行 |
 | --- | --- |
 | ![kirimasim の UART ログ抜粋。OpenSBI v1.10 が移行先 0x80200000 と S モードを表示](docs/images/kirimasim-rv64-opensbi.svg) | ![QEMU 上の BusyBox シェルで riscv64、Linux 6.18.71-0-lts、PID 1 を確認し、最後に SOC_OK_786632 と次のプロンプトが表示された画面](docs/images/qemu-rv64-linux-shell.png) |

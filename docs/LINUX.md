@@ -33,8 +33,8 @@ because the process exited with code `-15`. The run recorded
 
 Kernel initialization, the `LINUX_PID1_OK` marker
 from PID 1 and the shell exchange remain unverified in kirimasim. The
-[M8–M10 checks](PLAN.md#linux), including the separate supervisor timer
-probe, remain open.
+supervisor timer has a [separate probe](#sbi-timer-probe-in-kirimasim). The
+[M8–M10 checks](PLAN.md#linux) need further evidence.
 
 ### Run settings and warnings
 
@@ -57,6 +57,42 @@ following command.
 ```sh
 grep -B 4 -m 1 '^1 0x0000000080200000 ' build/cva6/linux-native/trace_hart_0_commit.log
 ```
+
+## SBI timer probe in kirimasim
+
+**On January 2, 2027, `make rtl-sbi` completed in kirimasim 0.7.6.** OpenSBI
+entered the S-mode [probe](../firmware/linux/sbi.S), which handled two timer
+interrupts and printed `SBI_TIMER_OK`. This test does not load Linux. See the
+[run record](results/linux-sbi-kirimasim.json) and the
+[full UART transcript](results/linux-sbi-kirimasim-uart.txt).
+
+| M8 check | Evidence in the instruction trace |
+| --- | --- |
+| Entry to S-mode | `0x80200000` executed at cycle 4,327,880 with `a0=0`, `a1=0x82200000` and `satp=0` |
+| DTB read | The first four bytes match the DTB magic number |
+| SBI version | `0x03000000` (3.0) |
+| Time advances | Two consecutive `rdtime` reads, emulated by OpenSBI, returned `0x10042105c` and `0x100421396` |
+| First interrupt | Deadline `0x10042d9fe`, time in the handler `0x10042dfda` |
+| Second interrupt | Deadline `0x10043a620`, time in the handler `0x10043ab62` |
+| Pending bit cleared | The timer bit in `sip` read 0 right after each of the three timer calls |
+| Return to normal code | The normal loop ran 16,178 and 16,235 times before the interrupts and once after the last return |
+
+**One M8 condition remains unchecked.** The plan requires rearming to clear the
+pending bit with interrupts masked and unmasked. All three timer calls ran with
+S-mode interrupts disabled globally (`sstatus.SIE=0`) and the timer interrupt
+enabled (`sie.STIE=1`). The probe never masks the timer interrupt itself with
+`sie.STIE=0`.
+
+All 3,770,629 retired instructions match the
+[Verilator run](results/linux-sbi-verilator.json) in privilege mode, address and
+encoding. The 2,866 UART bytes, the four changes of the timer interrupt line and
+the final cycle, 4,436,455, also match. OpenSBI raised nine exceptions at startup
+while probing for CSRs and semihosting.
+
+The run used the four-state VM with seed 0 on an Apple M5 Max. Wall time
+including compilation was 9,803.4 seconds (about 2 h 43 min). The warnings
+covered one instruction tracer queue, five assertion sequences that cannot
+match, one comparison that is always false and 42 format flags.
 
 ## Software check in QEMU
 
@@ -234,13 +270,19 @@ kirimasim.
 
 ### Expected run time
 
-Earlier kirimasim runs advanced about 230 cycles per second in the VM and
+kirimasim 0.7.5 advanced about 230 cycles per second in the VM and
 about 500 in native mode including compilation, with other tests running at
 the same time. At those rates, 72 hours in the VM covers about 59 million
 cycles and seven days in native mode about 300 million. Verilator needed about
 586 million cycles to reach the PID 1 marker and 593 million to finish the shell
 exchange. **Covering the same cycles in kirimasim would take about 14 days in
 native mode or 30 days in the VM, so neither default limit is enough.**
+
+The VM in kirimasim 0.7.6 averaged about 450 cycles per second including
+compilation in the [SBI timer probe](#sbi-timer-probe-in-kirimasim). At that rate
+72 hours covers about 117 million cycles and the shell exchange would take about
+15 days. Other work was running on the Mac, so the version may not account for
+the whole difference. Native mode in 0.7.6 has not been timed.
 
 The native instruction logs took about 730 MB for 4.4 million cycles. At the
 same density, reaching the end of the shell exchange would need about 98 GB.
