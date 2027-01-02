@@ -1,0 +1,282 @@
+{
+  "test": "linux-native-speed",
+  "backend": "kirimasim",
+  "issue": "https://github.com/kurochan001/kirimasim-riscv-soc/issues/9",
+  "scope": "Native speed of linux_tb in the first 40,000 cycles and one run to the Linux kernel entry. No shell run was started.",
+  "date": "2027-01-02",
+  "host": "Apple M5 Max, macOS 27.3 arm64",
+  "working_directory": "build/cva6/speed",
+  "configuration": "fpga_linux_cv64a6 RV64, FpgaEn=0, hart 0, direct vector mux, 128 MiB, one tick per ten cycles, four-state, seed 0, native",
+  "simulators": {
+    "build": "Both built locally with the release preset, CMake 4.4.4 and the same AppleClang.",
+    "before": {
+      "commit": "a6f976b45a8345394ac97bc777ce7751670464d8",
+      "note": "Parent of the kirimasim#486 fix",
+      "version": "kirimasim 0.7.6 (commit a6f976b45a83), built with AppleClang 21.0.0.21000503",
+      "sha256": "dd83bc4604f5a4c4555d4d3fc56a0679909444eda73fd87238e7e7353655eab7"
+    },
+    "after": {
+      "commit": "5b50a2ec9b986699e5b4c4f6906aa44882a3ea3e",
+      "note": "The kirimasim#486 fix",
+      "version": "kirimasim 0.7.6 (commit 5b50a2ec9b98), built with AppleClang 21.0.0.21000503",
+      "sha256": "6fd42f9a12dd88726b370ea246400db3b494fcba5c26dbf3e8213c87d665eec7"
+    }
+  },
+  "command": [
+    "kirimasim",
+    "--single-unit",
+    "--top=linux_tb",
+    "--timescale=1ns/1ps",
+    "+define+SYNTHESIS",
+    "+define+CVA6_TIMER",
+    "+define+CVA6_IO",
+    "+define+CVA6_PLATFORM",
+    "+define+CVA6_TIMER_DIV10",
+    "--state=4",
+    "--seed=0",
+    "--tier=native",
+    "--cache-dir=cache-B",
+    "--max-time=401us",
+    "--max-time-ok",
+    "-f",
+    "vector_mux.f",
+    "../../../sim/cva6/linux_tb.sv"
+  ],
+  "command_note": "The command shows condition B. A to D each used their own cache directory. C and D read a file list that points to the RTL copy without concurrent assertions.",
+  "method": "For each condition one unmeasured run compiled the model. Then 1us and 401us runs alternated five times. Speed is 40,000 cycles divided by the difference of the median wall times. The range uses each 401us run with the median 1us run. Other builds and simulations were stopped. Editors and browsers stayed open.",
+  "conditions": {
+    "A": {
+      "simulator": "before",
+      "concurrent_assertions": true,
+      "cycles_per_second": 2608.8,
+      "range": [2594.4, 2614.2],
+      "days_to_shell": 2.63,
+      "first_run_with_compile_seconds": 69.654,
+      "short": [1.783, 1.852, 1.826, 1.822, 1.816],
+      "long": [17.148, 17.123, 17.227, 17.155, 17.24],
+      "tier_totals": {
+        "native_calls": 62326225,
+        "fused_evals": 1443586
+      },
+      "assertion_attempts": 9182900,
+      "load_average_before": [4.0, 3.77, 6.47],
+      "load_average_after": [4.12, 3.99, 6.08],
+      "sha256": {
+        "stdout.log": "9bb7d6976fb48e2b8213b49a75e1851356e1dde80e4cde0194dc389e036def27",
+        "trace_hart_0_commit.log": "01e8f5fe71a2006f0c26de3c5aca82979ebd1a53429e02161e1493b7f9d63b3d"
+      }
+    },
+    "B": {
+      "simulator": "after",
+      "concurrent_assertions": true,
+      "cycles_per_second": 3738.0,
+      "range": [3729.6, 3743.9],
+      "days_to_shell": 1.84,
+      "first_run_with_compile_seconds": 66.217,
+      "short": [1.793, 1.798, 1.846, 1.778, 1.786],
+      "long": [12.494, 12.5, 12.488, 12.518, 12.477],
+      "tier_totals": {
+        "native_calls": 23143741,
+        "fused_evals": 40626070
+      },
+      "assertion_attempts": 9182900,
+      "load_average_before": [3.97, 3.96, 6.02],
+      "load_average_after": [3.96, 3.88, 5.67],
+      "sha256": {
+        "stdout.log": "9bb7d6976fb48e2b8213b49a75e1851356e1dde80e4cde0194dc389e036def27",
+        "trace_hart_0_commit.log": "01e8f5fe71a2006f0c26de3c5aca82979ebd1a53429e02161e1493b7f9d63b3d"
+      }
+    },
+    "C": {
+      "simulator": "before",
+      "concurrent_assertions": false,
+      "cycles_per_second": 3977.3,
+      "range": [3956.5, 3994.8],
+      "days_to_shell": 1.73,
+      "first_run_with_compile_seconds": 66.13,
+      "short": [1.781, 1.774, 1.759, 1.767, 1.8],
+      "long": [11.835, 11.787, 11.809, 11.884, 11.831],
+      "tier_totals": {
+        "native_calls": 43639547,
+        "fused_evals": 20130264
+      },
+      "assertion_attempts": 0,
+      "load_average_before": [3.68, 3.82, 5.62],
+      "load_average_after": [3.95, 3.83, 5.35],
+      "sha256": {
+        "stdout.log": "9bb7d6976fb48e2b8213b49a75e1851356e1dde80e4cde0194dc389e036def27",
+        "trace_hart_0_commit.log": "01e8f5fe71a2006f0c26de3c5aca82979ebd1a53429e02161e1493b7f9d63b3d"
+      }
+    },
+    "D": {
+      "simulator": "after",
+      "concurrent_assertions": false,
+      "cycles_per_second": 7141.6,
+      "range": [7097.2, 7154.4],
+      "days_to_shell": 0.96,
+      "first_run_with_compile_seconds": 62.069,
+      "short": [1.775, 1.747, 1.76, 1.763, 1.779],
+      "long": [7.364, 7.386, 7.399, 7.363, 7.354],
+      "tier_totals": {
+        "native_calls": 4457063,
+        "fused_evals": 59312748
+      },
+      "assertion_attempts": 0,
+      "load_average_before": [3.87, 3.82, 5.33],
+      "load_average_after": [4.38, 3.84, 5.14],
+      "sha256": {
+        "stdout.log": "9bb7d6976fb48e2b8213b49a75e1851356e1dde80e4cde0194dc389e036def27",
+        "trace_hart_0_commit.log": "01e8f5fe71a2006f0c26de3c5aca82979ebd1a53429e02161e1493b7f9d63b3d"
+      }
+    }
+  },
+  "identical_in_all_conditions": {
+    "stdout.log": true,
+    "trace_hart_0_commit.log": true
+  },
+  "assertions_removed": {
+    "files": 47,
+    "assert": 146,
+    "assume": 1,
+    "cover": 0,
+    "note": "Concurrent assertions removed from a copy in build/. Immediate assertions kept."
+  },
+  "tier_check": {
+    "simulator": "after",
+    "max_time": "60us",
+    "returncode": 0,
+    "wall_seconds": 68.223
+  },
+  "kernel_entry": {
+    "condition": "B",
+    "max_time": "44100us",
+    "returncode": 0,
+    "mret_cycle": 4405852,
+    "entry_cycle": 4405866,
+    "entry": {
+      "privilege": "S",
+      "pc": "0x80200000",
+      "encoding": "0x5a4d",
+      "a0": "0x0",
+      "a1": "0x82200000",
+      "satp": "0x0"
+    },
+    "retired_instructions": 3775293,
+    "last_trace_cycle": 4409991,
+    "uart_equal_to": "docs/results/linux-kirimasim-uart.txt",
+    "events_equal_to": [
+      "build/cva6/linux-native/events.log (kirimasim 0.7.5, one tick per cycle)",
+      "build/cva6/diagnostic/linux/events.log (Verilator, through the same cycle)"
+    ],
+    "assertions": {
+      "attempts": 1009890000,
+      "failures": 0,
+      "pending": 5
+    },
+    "wall_seconds": 3636.005,
+    "cycles_per_second_whole_run": 1212.9,
+    "undisturbed_part": {
+      "until_cycle": 2443434,
+      "seconds": 811.0,
+      "cycles_per_second": 3012.9
+    },
+    "disturbed_part": {
+      "from_cycle": 2520532,
+      "cycles_per_second": 676.0,
+      "load_average_after": [132.2, 144.0, 131.0],
+      "note": "Another test suite started on the Mac. The whole-run average therefore does not describe a quiet machine."
+    },
+    "log_bytes": {
+      "stdout.log": 56980,
+      "stderr.log": 8528,
+      "trace_hart_0.log": 541899345,
+      "trace_hart_0_commit.log": 188448755
+    },
+    "sha256": {
+      "stdout.log": "29ab36e80b30f89f42ebca56ab5c7a072792678297918d5c657f6a04c9c33cef",
+      "stderr.log": "845337c48c6e42ef97f55363dd4049c0d7f4ce2cd44914b3d2a94c54f0064c74",
+      "trace_hart_0.log": "9f0255eab4c0496455d2ca9fcb2d5a820be55b38d8d01dad1335d66b50375c2a",
+      "trace_hart_0_commit.log": "f06d9d26e78436b10ec933057c7221a5d4633c043f34e6a64adae1525e8a2911"
+    }
+  },
+  "estimate": {
+    "shell_cycles": 593075197,
+    "source": "docs/results/linux-verilator.json",
+    "speed_used": 3012.9,
+    "days": 2.28,
+    "days_at_disturbed_speed": 10.2,
+    "instruction_logs_GB": 98.2
+  },
+  "not_checked": [
+    "Speed after the kernel entry",
+    "A long run without concurrent assertions",
+    "Booting Linux past its first instructions with one tick per ten cycles"
+  ],
+  "inputs": {
+    "build/cva6/design/build.json": "56745b3b6b88013ae5d561f4494c9ae05634d9c155f26d607a791ab5fdfa14a8",
+    "build/cva6/linux/commands.hex": "f35294a8199d98f59f13ca66235e740cbbd11527b16358e8e5b8d615f5ad8935",
+    "build/cva6/linux/csr_vector_mux.sv": "1d4ade580be35fa12faa6197f14a4bc0058de1c267881289f97e72dc32b5324b",
+    "build/cva6/linux/ram.hex": "6a82fd2283632ccafab9a50bb599144c150f4422b96df49a9243120efb6e3da8",
+    "build/cva6/linux/vector_mux.f": "661c295e1bcf9cea38a817cbd921dbd2f4f9d7fc22429df20eff65b80e738fec",
+    "rtl/cva6/sources.toml": "62c18b4e9705b034dda69b4b0b68f8c3632fdeb1cf6e151864793b80a291a719",
+    "sim/cva6/config.svh": "99e68a890d821f995a1bad0d64d15549e5726e4a4350e49709495aac20871b4a",
+    "sim/cva6/linux_bus.svh": "956c737e6045216999aa27d99a9ca1a30a5086f381c27e55a3043db3c79359ba",
+    "sim/cva6/linux_devices.svh": "7a0626b7fa982ee48b408f70f05410a7324957fe68c2a40e9bfff649edbd8a9a",
+    "sim/cva6/linux_tb.sv": "1223dc3781c8dd0878455b7a2d50f571c565e6f8d6cfcc329c97e4e3566252e0",
+    "tools/cva6.py": "96b101c3bda604941c57b5fa4d8fae87427eae97a6275ff47120d672635a1fc9",
+    "tools/linux_qemu.py": "ed0af0e951f4d031d08ca4d19f23a3414f93348b3dc9de77e2ea4c91a1568378",
+    "tools/linux_rtl.py": "a7c7aa7f35207110d019e4af02485724cf9ab4775f1599addb1207e3d4570eac",
+    "tools/sim_common.py": "c213de84270e0e6f205f526672fbae74ebd6519deaf0caac39240b63d4b61a85"
+  },
+  "revisions": {
+    "cv": "2e664004967bc330dc93182ad428fe796c4d38f9",
+    "div": "86e1f558b3c95e91577c41b2fc452c86b04e85ac",
+    "fpu": "355c388ed0899643d41194aed22d3bd2c09e84b3",
+    "hp": "84793b6b6729e889f042b9f96d8a3df907843029"
+  },
+  "boot": {
+    "archive_sha256": "3b7a5e78c65f751c38a37e4b97b2cf79ad9cd72bbcd8796a06fbecf335368c79",
+    "flags": [
+      "LLVM=1",
+      "PLATFORM=generic",
+      "PLATFORM_RISCV_XLEN=64",
+      "PLATFORM_RISCV_ISA=rv64imafdc_zicsr_zifencei",
+      "REPRODUCIBLE=y",
+      "FW_DYNAMIC=n",
+      "FW_JUMP=n",
+      "FW_PAYLOAD=y",
+      "FW_TEXT_START=0x80000000",
+      "FW_PAYLOAD_OFFSET=0x200000",
+      "FW_PAYLOAD_FDT_OFFSET=0x2200000",
+      "FW_PAYLOAD_PATH=Image"
+    ],
+    "inputs": {
+      "build/linux/build.json": "1e3044598c777914664527c9c77cb5b9c5016201e6d002a774886c555e395d34",
+      "firmware/linux/reset.S": "b1b19022306739470778ba0792ffd1e929cfdc14490501489f0da0d995471f6d",
+      "firmware/linux/virt.dts": "ba8993f58881057bc25fcbb192076637fa7dbe9668b3b204d9cc748a1dddff77",
+      "tools/linux_boot.py": "78e5f2d1f7f9d2ce447ae2a29d1edf29fd569529c1de7abbb41006284b888b96"
+    },
+    "opensbi": "https://codeload.github.com/riscv-software-src/opensbi/tar.gz/fe80d69f84c27748957a0d1efc7a10239ce6a2f6",
+    "outputs": {
+      "build/linux/firmware.bin": "c740c376daa9582b8a9d17413064def628cd53ca72b0f149166e44315db14974",
+      "build/linux/initramfs.cpio": "4ec03f2cad91a1c4df3808473d3902f014db03f246aa702f43919d5c7ef784fe",
+      "build/linux/reset.bin": "cfd2493fc77531243868419ad34cf229437677d0b1dd0618eac6dc9c4aa079e7",
+      "build/linux/virt.dtb": "81e5682837b1e947753e063738e3661c72e67c5e7d82225019ea76d1c25ed5f1"
+    },
+    "payload_sha256": "6d9e6a90c9689276f260263e4288e8127bb0f432902fdf36f63600084ff0edc6",
+    "payload_span": 22904832,
+    "regions": {
+      "firmware.bin": "0x80000000",
+      "initramfs.cpio": "0x84000000",
+      "reset.bin": "0x82100000",
+      "virt.dtb": "0x82200000"
+    },
+    "test": "linux",
+    "tools": {
+      "clang": "Homebrew clang version 23.1.8",
+      "dtc": "Version: DTC 1.8.1",
+      "gcc": "riscv64-elf-gcc (GCC) 16.2.0",
+      "ld.lld": "Homebrew LLD 23.1.8 (compatible with GNU linkers)"
+    }
+  }
+}

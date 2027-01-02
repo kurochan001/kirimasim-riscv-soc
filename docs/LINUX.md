@@ -274,29 +274,50 @@ The preprocessed source matches the one used for the ten-clock run above. A
 small testbench in kirimasim confirmed one tick every ten clocks. Verilator has
 since [reached the shell](#linux-reaches-the-shell-in-verilator) with this
 setting. Its UART and timer events match the experiment in the table through
-cycle 270 million. Booting Linux with this setting remains unverified in
-kirimasim.
+cycle 270 million. kirimasim has [reached the kernel entry](#expected-run-time)
+with this setting. The rest of the boot remains unverified there.
 
 ### Expected run time
 
-kirimasim 0.7.5 advanced about 230 cycles per second in the VM and
-about 500 in native mode including compilation, with other tests running at
-the same time. At those rates, 72 hours in the VM covers about 59 million
-cycles and seven days in native mode about 300 million. Verilator needed about
-586 million cycles to reach the PID 1 marker and 593 million to finish the shell
-exchange. **Covering the same cycles in kirimasim would take about 14 days in
-native mode or 30 days in the VM, so neither default limit is enough.**
+**Native mode with the [kirimasim#486](https://github.com/kurochan001/kirimasim/issues/486)
+fix should finish the shell exchange in about 2.3 days.** This assumes an Apple
+M5 Max with no other builds or simulations and fits the default limit of seven
+days. We have not timed the kernel itself, so the real figure may differ.
+
+On January 2, 2027, we timed 40,000 cycles of OpenSBI startup before and after
+the fix, with and without concurrent assertions. Each speed is the median of
+five runs without compilation and startup. Standard output and the commit trace
+matched in all four conditions. See the [measurements](results/linux-native-speed.json).
+
+| Condition | Cycles per second | Relative to A | Shell at this speed |
+| --- | ---: | ---: | ---: |
+| A · before the fix, with assertions | 2,609 | 1.00 | 2.6 days |
+| B · after the fix, with assertions | 3,738 | 1.43 | 1.8 days |
+| C · before the fix, no assertions | 3,977 | 1.52 | 1.7 days |
+| D · after the fix, no assertions | 7,142 | 2.74 | 1.0 day |
+
+One run in condition B then continued to the kernel entry. The first
+instruction, `0x5a4d`, retired in S-mode at cycle 4,405,866 with `a0=0`,
+`a1=0x82200000` and `satp=0`. The UART output matches the
+[earlier record](results/linux-kirimasim-uart.txt) and no concurrent assertion failed.
+
+- **Speed behind the estimate.** The run averaged about 3,010 cycles per second
+  through cycle 2.44 million. That is slower than the short measurement, so the
+  estimate of 2.3 days uses it.
+- **With other work running.** Another test suite then started and the average
+  fell to about 680 cycles per second. At that speed the shell exchange would
+  take about 10 days and exceed the limit.
+
+The two instruction logs took about 730 MB for 4.41 million cycles. At the
+same density, reaching the end of the shell exchange would need about 98 GB.
 
 The VM in kirimasim 0.7.6 averaged about 450 and 340 cycles per second including
-compilation in two runs of the [SBI timer probe](#sbi-timer-probe-in-kirimasim).
-At those rates 72 hours covers about 87 to 117 million cycles and the shell
-exchange would take about 15 to 20 days. Other work was running on the Mac, so the version may not account for
-the whole difference. Native mode in 0.7.6 has not been timed.
-[Issue #9](https://github.com/kurochan001/kirimasim-riscv-soc/issues/9) covers a
-new native measurement.
+compilation in two runs of the [SBI timer probe](#sbi-timer-probe-in-kirimasim),
+both with other work running. At those rates the default 72 hours covers about
+87 to 117 million cycles and the shell exchange would take about 15 to 20 days.
 
-The native instruction logs took about 730 MB for 4.4 million cycles. At the
-same density, reaching the end of the shell exchange would need about 98 GB.
+The earlier estimate of 14 days in native mode came from kirimasim 0.7.5 at about
+500 cycles per second with other tests running.
 
 ### Extending the native run
 
