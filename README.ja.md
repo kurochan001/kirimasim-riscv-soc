@@ -80,16 +80,24 @@ python3 tools/local_ci.py
 
 ## 工程の依存関係
 
+色は kirimasim での確認状況を表します。緑は確認済み、茶色は一部だけ確認、灰色の破線は未確認です。残っている確認は、M7b がシェルの応答、M8 がタイマー割り込みを個別にマスクした場合の保留解除、M9 がカーネルの初期化から PID 1 の起動までです。QEMU と Verilator の結果は含みません。
+
 ```mermaid
 flowchart TD
-    I["M0–M1 · Ibex RV32"] --> F["M2–M5 · FreeRTOS"]
-    F --> V["M6 · UVM / SVA"]
-    I --> R["M7a-1〜2 · RV64 最小構成と初回測定"]
-    R --> C["M7a-3〜7 · RV64 共通基盤と再測定"]
-    C --> X["M7b · xv6"]
-    C --> S["M8 · OpenSBI"]
-    S --> K["M9 · Linux kernel"]
-    K --> B["M10 · BusyBox shell"]
+    I["M0–M1 · Ibex RV32<br/>✓ 確認済み"] --> F["M2–M5 · FreeRTOS<br/>✓ 確認済み"]
+    F --> V["M6 · UVM / SVA<br/>✓ 確認済み"]
+    I --> R["M7a-1〜2 · RV64 最小構成と初回測定<br/>✓ 確認済み"]
+    R --> C["M7a-3〜7 · RV64 共通基盤と再測定<br/>✓ 確認済み"]
+    C --> X["M7b · xv6<br/>一部確認"]
+    C --> S["M8 · OpenSBI<br/>一部確認"]
+    S --> K["M9 · Linux kernel<br/>一部確認"]
+    K --> B["M10 · BusyBox shell<br/>未確認"]
+    classDef done fill:#276749,stroke:#1c4532,color:#ffffff
+    classDef partial fill:#975a16,stroke:#5f370e,color:#ffffff
+    classDef todo fill:#4a5568,stroke:#a0aec0,color:#ffffff,stroke-dasharray:5 3
+    class I,F,V,R,C done
+    class X,S,K partial
+    class B todo
 ```
 
 M7a の [RV64 共通基盤](docs/PLAN.ja.md#cva6)上で、xv6 と Linux の試験を独立して進められます。今回の Linux 試験では外部 initramfs をデバイスツリー経由で渡しました。計画にあるカーネル組み込み方式は未検証です。

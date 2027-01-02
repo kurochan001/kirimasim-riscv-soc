@@ -80,16 +80,24 @@ CI checks links in both languages, the license, the AI policy, milestones and th
 
 ## Dependencies
 
+Colors show what has been verified in kirimasim. Green stages are verified, brown stages are partly verified and the gray dashed stage is not verified yet. Still open are the shell response for M7b, clearing the pending bit while the timer interrupt itself is masked for M8 and everything from kernel initialization to PID 1 for M9. QEMU and Verilator results are not counted.
+
 ```mermaid
 flowchart TD
-    I["M0–M1 · Ibex RV32"] --> F["M2–M5 · FreeRTOS"]
-    F --> V["M6 · UVM / SVA"]
-    I --> R["M7a-1 to 2 · Minimal RV64 and first timing"]
-    R --> C["M7a-3 to 7 · Shared RV64 platform and repeat timing"]
-    C --> X["M7b · xv6"]
-    C --> S["M8 · OpenSBI"]
-    S --> K["M9 · Linux kernel"]
-    K --> B["M10 · BusyBox shell"]
+    I["M0–M1 · Ibex RV32<br/>✓ verified"] --> F["M2–M5 · FreeRTOS<br/>✓ verified"]
+    F --> V["M6 · UVM / SVA<br/>✓ verified"]
+    I --> R["M7a-1 to 2 · Minimal RV64 and first timing<br/>✓ verified"]
+    R --> C["M7a-3 to 7 · Shared RV64 platform and repeat timing<br/>✓ verified"]
+    C --> X["M7b · xv6<br/>partly verified"]
+    C --> S["M8 · OpenSBI<br/>partly verified"]
+    S --> K["M9 · Linux kernel<br/>partly verified"]
+    K --> B["M10 · BusyBox shell<br/>not verified"]
+    classDef done fill:#276749,stroke:#1c4532,color:#ffffff
+    classDef partial fill:#975a16,stroke:#5f370e,color:#ffffff
+    classDef todo fill:#4a5568,stroke:#a0aec0,color:#ffffff,stroke-dasharray:5 3
+    class I,F,V,R,C done
+    class X,S,K partial
+    class B todo
 ```
 
 The [M7a RV64 platform](docs/PLAN.md#cva6) supports independent xv6 and Linux tests. This Linux run passed an external initramfs through the device tree. The planned built-in initramfs remains unverified.
