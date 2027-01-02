@@ -13,7 +13,7 @@ Start with the [SoC architecture](ARCHITECTURE.md) to follow an instruction fetc
 | Decide whether Linux booted | [M8–M10](PLAN.md#linux) | PID 1 self-test, shell replies and rejection of input echo |
 | Diagnose a stall | [FAQ](FAQ.md) | Which signal or register to inspect after the last console message |
 | Decode a term | [Glossary](GLOSSARY.md) | Where hart, Sv39, PLIC and DTB enter a verification plan |
-| Interpret timings | [Performance](PLAN.md#performance) | What was measured and what to measure again on RV64 |
+| Interpret timings | [Performance](PLAN.md#performance) · [Linux run time](LINUX.md#expected-run-time) | What the published timings cover, RV64 speed, and the days and log space needed to reach the shell |
 | Check which tools you may use | [Open-source tools](OPEN_SOURCE_TOOLS.md) | Approved uses, results that never count as a pass, and handling of source code |
 
 Before submitting changes, see the [CI guide](CI.md), [AI policy](../AI_POLICY.md), [license](../LICENSE) and [reading copy](../LICENSE.md).

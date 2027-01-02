@@ -57,7 +57,7 @@ Start at the last confirmed event. The following checks narrow the search withou
 
 ### Can I use the CoreMark figure to budget a Linux boot?
 
-The [published CoreMark timing](PLAN.md#performance) used a 32-bit configuration. The [RV64 kernel entry run](LINUX.md#kernel-entry-in-kirimasim) took about 2 h 26 min including compilation and shutdown. We have no kirimasim timing for reaching PID 1 or the shell.
+The [published CoreMark timing](PLAN.md#performance) used a 32-bit configuration. The [RV64 kernel entry run](LINUX.md#kernel-entry-in-kirimasim) took about 2 h 26 min including compilation and shutdown. We have no kirimasim timing for reaching PID 1 or the shell. From the speed during OpenSBI, we expect the shell exchange to take [about 2.3 days in native mode](LINUX.md#expected-run-time).
 
 ### What makes a failure reproducible?
 

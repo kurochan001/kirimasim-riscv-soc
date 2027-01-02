@@ -36,6 +36,8 @@ The goal is to boot **64-bit Linux on CVA6 RTL in [kirimasim](https://github.com
 
 **CVA6 executed the first instruction of Linux 6.18.71 in kirimasim.** On January 1, 2027, OpenSBI handed control to the kernel. CVA6 retired the instruction at `0x80200000` in S-mode at cycle 4,405,866. We requested a stop at kernel entry. Completion of kernel initialization, PID 1 and the shell remain unverified in kirimasim. [Run details and warnings](docs/LINUX.md#kernel-entry-in-kirimasim) · [Trace excerpts and settings](docs/results/linux-kernel-entry.json)
 
+On January 2, 2027, CVA6 reached the same instruction at the same cycle with the [timer setting for Linux](docs/LINUX.md#timer-interrupts-stall-the-linux-diagnostic). We expect the shell exchange to take [about 2.3 days in native mode](docs/LINUX.md#expected-run-time). That estimate assumes no other heavy work on the Mac and the [kirimasim#486](https://github.com/kurochan001/kirimasim/issues/486) fix, which is not in 0.7.6. With the same RTL and RAM contents, Verilator [completed the shell exchange](docs/LINUX.md#linux-reaches-the-shell-in-verilator). That result does not count as a pass.
+
 We verified Ibex M0–M6 and CVA6 M7a-1 through M7a-7 in kirimasim. On Ibex, FreeRTOS handled interrupts, exchanged data and recovered from a UART overrun. UVM and SVA checked responses. CVA6 stored and loaded a 64-bit value and printed `HELLO64`. The [xv6 kernel](docs/XV6.md) printed its boot banner. The xv6 shell remains unverified.
 
 - Follow the [Ibex run guide](docs/IBEX.md) and run `make regress` for M0–M3, then `make m4 m5 m6` for communication and fault injection.

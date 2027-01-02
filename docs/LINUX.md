@@ -43,7 +43,9 @@ supervisor timer has a [separate probe](#sbi-timer-probe-in-kirimasim). The
   compilation and shutdown was 8,781.4 seconds (about 2 h 26 min).
 - The single-hart `fpga_linux_cv64a6` configuration used RV64, `FpgaEn=0`,
   128 MiB of RAM, one timer tick per clock and the
-  [trap vector workaround](CVA6.md#trap-vector-selection).
+  [trap vector workaround](CVA6.md#trap-vector-selection). With the current
+  setting of one tick every ten clocks, CVA6 [reached the same instruction at
+  the same cycle](#expected-run-time).
 - The tracer warned once about an empty store address queue. We also
   checked the commit trace for the handoff. Other warnings covered five
   assertion sequences that cannot match, one comparison that is always
@@ -310,6 +312,8 @@ instruction, `0x5a4d`, retired in S-mode at cycle 4,405,866 with `a0=0`,
 
 The two instruction logs took about 730 MB for 4.41 million cycles. At the
 same density, reaching the end of the shell exchange would need about 98 GB.
+The native runner stops when free space drops below 25 GiB, so start with about
+120 GiB free unless the logs are compressed.
 
 The VM in kirimasim 0.7.6 averaged about 450 and 340 cycles per second including
 compilation in two runs of the [SBI timer probe](#sbi-timer-probe-in-kirimasim),

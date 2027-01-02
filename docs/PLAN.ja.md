@@ -89,7 +89,7 @@ UART に 1 バイト、PLIC に割り込み 1 件を用意し、それぞれ分�
 
 ## Linux
 
-[2027年1月1日の実行記録](LINUX.ja.md#kirimasim-でのカーネル実行開始)では、kirimasim で OpenSBI から Linux の先頭命令まで確認しました。[M8 のタイマー試験](LINUX.ja.md#kirimasim-での-sbi-タイマー試験)も kirimasim で `SBI_TIMER_OK` まで進み、下記の M8 の条件を確認しました。M9 の PID 1 と M10 のシェルは引き続き kirimasim での検証が必要です。
+[2027年1月1日の実行記録](LINUX.ja.md#kirimasim-でのカーネル実行開始)では、kirimasim で OpenSBI から Linux の先頭命令まで確認しました。翌日には Linux 用のタイマー設定でも[同じ命令に到達](LINUX.ja.md#実行時間の目安)しました。[M8 のタイマー試験](LINUX.ja.md#kirimasim-での-sbi-タイマー試験)も kirimasim で `SBI_TIMER_OK` まで進み、下記の M8 の条件を確認しました。M9 の PID 1 と M10 のシェルは引き続き kirimasim での検証が必要です。
 
 [上流 CVA6 の Linux 手順](https://github.com/openhwfoundation/cva6/blob/2e664004967bc330dc93182ad428fe796c4d38f9/tutorials/software/linux.md)は FPGA 向けです。本プロジェクトでは、シミュレーション開始前に RAM にイメージを配置し、リセット解除から CPU の RTL でブート処理を実行します。初回は SD カードや U-Boot を使わず、単一 hart で動く最小構成にします。
 
@@ -173,8 +173,8 @@ initramfs に RV64 向けの静的リンク版 BusyBox を追加します。`/in
 | [Ibex](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/BENCHMARKS.md#ibex-0-7-5) | 433,198 | 1.5546 秒 | 約 27.9 万サイクル/秒 |
 | [CVA6 の合成用構成](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/BENCHMARKS.md#cva6-0-7-5) | 1,051,805 | 44.793 秒 | 約 2.35 万サイクル/秒 |
 
-**CVA6 の測定対象は 32bit の `cv32a65x` です。** [0.7.5 の入力](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/measurements/2026-12-29/cva6-coremark-0.7.5.json#L53-L59)と[以前の測定記録](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/measurements/2026-11-27/p4-coremark-profile.json#L3053-L3066)の SIR と RAM のハッシュが一致し、[構成ファイルの記録](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/measurements/2026-11-27/p4-coremark-profile.json#L327-L368)から [XLEN=32 の RTL](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/a9adcf481395d3b1355afda40df1c8bde10a0e40/flow/designs/src/cva6/core/include/cv32a65x_config_pkg.sv#L12-L59) を辿れます。この値から RV64 Linux の起動時間は見積もれません。
+**CVA6 の測定対象は 32bit の `cv32a65x` です。** [0.7.5 の入力](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/measurements/2026-12-29/cva6-coremark-0.7.5.json#L53-L59)と[以前の測定記録](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/measurements/2026-11-27/p4-coremark-profile.json#L3053-L3066)の SIR と RAM のハッシュが一致し、[構成ファイルの記録](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/measurements/2026-11-27/p4-coremark-profile.json#L327-L368)から [XLEN=32 の RTL](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/a9adcf481395d3b1355afda40df1c8bde10a0e40/flow/designs/src/cva6/core/include/cv32a65x_config_pkg.sv#L12-L59) を辿れます。この値から RV64 Linux の起動時間は見積もれません。RV64 で測った速度と日数は [Linux の実行時間の目安](LINUX.ja.md#実行時間の目安)にあります。
 
 M7a-2 と M7a-7 では同じ RV64 イメージと測定区間を使います。ホスト条件、状態数、波形設定を揃え、ビルド、RAM 初期化、リセット解除後の実行にかかった時間を分けます。実効速度は測定区間のサイクル数をその区間の実時間で割ります。M8 以降はリセット解除から OpenSBI、カーネル入口、PID 1、シェル応答までの累積サイクル数と実時間を記録します。
 
-長時間試験では、kirimasim がチェックポイントから再開できるか調査します。利用できる場合は、短い試験で連続実行と再開後の命令確定履歴、UART 出力、判定の一致を確認してから失敗解析に使います。M10 の最終合格には引き続きリセットからの連続実行を求めます。
+kirimasim 0.7.6 には、長時間試験を途中から再開する機能がありません。チェックポイントは kirimasim の計画で提案されている段階です。長時間試験に必要な定期保存と終了時の保存は [kirimasim#489](https://github.com/kurochan001/kirimasim/issues/489) で要望しています。利用できるようになったら、短い試験で連続実行と再開後の命令確定履歴、UART 出力、判定の一致を確認してから失敗解析に使います。M10 の最終合格には引き続きリセットからの連続実行を求めます。

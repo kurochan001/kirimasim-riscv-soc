@@ -36,6 +36,8 @@
 
 **kirimasim で CVA6 が Linux 6.18.71 の先頭命令を実行しました。** 2027年1月1日の試験では、OpenSBI から制御が移り、4,405,866 サイクル目に S モードで `0x80200000` の命令が確定しました。カーネルへの移行を確認して停止したため、初期化の完了、PID 1 の起動、シェルの応答は kirimasim では未確認です。[実行記録と警告](docs/LINUX.ja.md#kirimasim-でのカーネル実行開始) · [ログ抜粋と実行条件](docs/results/linux-kernel-entry.json)
 
+2027年1月2日には、[Linux 用のタイマー設定](docs/LINUX.ja.md#タイマー割り込みで-linux-の診断が停止)でも同じサイクルで先頭命令に到達しました。シェルの応答までは [native で約 2.3 日の見込み](docs/LINUX.ja.md#実行時間の目安)です。これは、0.7.6 に入っていない [kirimasim#486](https://github.com/kurochan001/kirimasim/issues/486) の修正を使い、ほかの重い処理を止めた場合の計算です。同じ RTL と RAM の内容を使った Verilator は[シェルの応答まで完走](docs/LINUX.ja.md#verilator-で-linux-のシェルまで完走)しましたが、この結果は合格に数えません。
+
 Ibex M0～M6 と CVA6 M7a-1～M7a-7 を kirimasim で確認しました。Ibex で FreeRTOS の割り込み、タスク間通信、UART の復帰を検査し、UVM と SVA で応答を照合しました。CVA6 は 64bit 値を RAM に書いて読み戻し、`HELLO64` を出力しました。[xv6 カーネル](docs/XV6.ja.md)の起動メッセージも確認しました。xv6 のシェル応答は未確認です。
 
 - [Ibex の実行手順と記録](docs/IBEX.ja.md)に沿って、`make regress` で M0～M3、`make m4 m5 m6` で通信と故障注入を実行できます。

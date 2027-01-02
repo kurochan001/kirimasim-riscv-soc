@@ -39,7 +39,7 @@ Both workflows have read-only repository access. Markdown-only changes trigger C
 | Ibex example mismatch | Compare the [memory map](PLAN.md#ibex) with the [worked examples](ARCHITECTURE.md#ibex). Check RAM size, register overlap and alignment, first instruction word index, timer vector and byte store result. |
 | License mismatch | Inspect the full [LICENSE](../LICENSE) diff, including line endings. Restore the original text if the change was accidental. |
 | AI policy error | Check the [policy links](../AI_POLICY.md), version, commercial EDA rules, blank line before the trailers and `Assisted-by` syntax. |
-| A job never starts | In Actions, check the branch, commit SHA, event filters and runner allocation. Report setup problems separately from test failures. |
+| A job never starts | In Actions, check the branch, commit SHA, event filters and runner allocation. Report setup problems separately from test failures. If a job was cancelled because no runner was assigned, rerun it with `gh run rerun <run ID> --failed`. |
 
 To run each part independently, use these commands.
 
